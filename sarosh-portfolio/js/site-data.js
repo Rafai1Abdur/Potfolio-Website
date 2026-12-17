@@ -456,15 +456,22 @@
 
   const loadSiteData = async () => {
     let data = null;
+    const gatewayUrl = typeof window.getGatewayUrl === 'function' ? window.getGatewayUrl() : '';
+    const jwt = sessionStorage.getItem('msf_jwt_token') || '';
 
     if (isPreviewMode) {
-      try {
-        const res = await fetch('/api/site-data?mode=draft', { cache: 'no-store' });
-        if (res.ok) {
-          const payload = await res.json();
-          if (payload && payload.draft) data = payload.draft;
-        }
-      } catch (e) {}
+      if (gatewayUrl && jwt) {
+        try {
+          const res = await fetch(`${gatewayUrl}/api/admin/site-data`, {
+            cache: 'no-store',
+            headers: { 'Authorization': `Bearer ${jwt}` }
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            if (payload && payload.draft) data = payload.draft;
+          }
+        } catch (e) {}
+      }
 
       if (!data) {
         try {
@@ -476,9 +483,9 @@
       }
     }
 
-    if (!data) {
+    if (!data && gatewayUrl) {
       try {
-        const apiRes = await fetch('/api/site-data', { cache: 'no-store' });
+        const apiRes = await fetch(`${gatewayUrl}/api/public/site-data`, { cache: 'no-store' });
         if (apiRes.ok) data = await apiRes.json();
       } catch (e) {}
     }

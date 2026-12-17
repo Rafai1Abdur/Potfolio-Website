@@ -1,5 +1,5 @@
 /* ============================================================
-   CONTACT PAGE JS — Wired to /api/contact (MongoDB Atlas)
+   CONTACT PAGE JS — Wired to MongoDB API Gateway
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -20,6 +20,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const gatewayUrl = typeof window.getGatewayUrl === 'function' ? window.getGatewayUrl() : '';
+    if (!gatewayUrl) {
+      status.textContent = 'Gateway URL is not configured yet. Please email saroshfaheem.sf@gmail.com directly.';
+      status.className = 'contact-form__status is-error';
+      return;
+    }
+
     submitBtn.disabled = true;
     if (submitText) submitText.textContent = 'Sending…';
     status.textContent = '';
@@ -34,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     try {
-      const res = await fetch('/api/contact', {
+      const res = await fetch(`${gatewayUrl}/api/public/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -50,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
         status.className = 'contact-form__status is-error';
       }
     } catch (err) {
-      status.textContent = 'API unavailable in static preview. Please email saroshfaheem.sf@gmail.com directly.';
+      status.textContent = 'Could not reach the API Gateway. Please email saroshfaheem.sf@gmail.com directly.';
       status.className = 'contact-form__status is-error';
     } finally {
       submitBtn.disabled = false;

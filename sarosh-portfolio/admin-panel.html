@@ -72,11 +72,18 @@
 
         <div class="admin-card">
           <div class="card-head-row">
-            <h3>MongoDB Atlas Connection</h3>
-            <button type="button" class="btn btn--ghost btn--small" id="checkMongoBtn">Check Status</button>
+            <h3>MongoDB API Gateway Connection</h3>
+            <button type="button" class="btn btn--ghost btn--small" id="checkMongoBtn">Test Gateway</button>
           </div>
-          <p class="admin-inline-status" id="mongoStatusMsg">Checking API connection…</p>
-          <p class="admin-muted">Set <code>MONGODB_URI</code> and <code>ADMIN_SESSION_SECRET</code> in your Vercel Project Environment Variables. If not configured, the panel falls back to local browser Draft + GitHub Publish.</p>
+          <div class="admin-field">
+            <label for="gatewayUrlInput">Gateway Server URL (keeps MongoDB credentials off Vercel)</label>
+            <input type="url" id="gatewayUrlInput" placeholder="http://localhost:4000 or https://your-gateway.onrender.com">
+          </div>
+          <div class="admin-row-actions">
+            <button type="button" class="btn btn--primary btn--small" id="saveGatewayBtn">Save &amp; Connect Gateway</button>
+            <span class="admin-inline-status" id="mongoStatusMsg">Checking Gateway connection…</span>
+          </div>
+          <p class="admin-muted">Your <code>MONGODB_URI</code> stays privately on the standalone <code>mongodb-gateway</code> server—nothing needs to be configured on Vercel. If no Gateway URL is set, the panel falls back to local Draft + GitHub Publish.</p>
         </div>
 
         <div class="admin-card">
@@ -391,6 +398,7 @@
   </div>
 </div>
 
+<script src="js/api-config.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

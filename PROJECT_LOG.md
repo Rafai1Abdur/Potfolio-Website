@@ -1,66 +1,67 @@
-# Sarosh Portfolio Website — Setup, Deployment & Publishing Guide
+# Sarosh Portfolio Website — Gateway Setup, Deployment & Publishing Guide
 
-**Site Directory:** `sarosh-portfolio/`  
-**Hosting Target:** Vercel (Static Site + Serverless Node.js API + MongoDB Atlas)
-
----
-
-## 1. What Is Included
-
-- **6 Dynamic Public Pages:** `index.html`, `portfolio.html`, `about.html`, `services.html`, `awards.html`, and `contact.html`, all dynamically rendered from MongoDB Atlas (`GET /api/site-data`, with `data/site-data.json` as an automatic fallback).
-- **MongoDB Atlas Serverless API (`api/`):**
-  - `api/health.js` — Checks MongoDB Atlas connection status.
-  - `api/auth.js` — Server-side login, logout, and password update using signed `HttpOnly` session cookies.
-  - `api/site-data.js` — Manages separate `live`, `draft`, and `snapshots` documents in MongoDB Atlas (auto-seeded from `data/site-data.json` on first run).
-  - `api/contact.js` — Saves Contact Form submissions to MongoDB and powers the Admin **Contact Inbox**.
-- **5 Full-Site Color Themes:** `charcoal-orange` (default), `midnight-blue`, `slate-purple`, `emerald-dark`, and `crimson-gold`.
-- **Separate Admin Login & Admin Panel:**
-  - `admin.html` — Standalone password-protected login page (redirects upon sign-in).
-  - `admin-panel.html` — Full dashboard with **Draft Preview**, **Instant Publish to MongoDB**, **Contact Inbox**, **Snapshots/Rollback**, and optional GitHub/JSON backup.
+**Frontend Directory (Vercel):** `sarosh-portfolio/` (Pure static site — no MongoDB credentials on Vercel)  
+**API Gateway Directory:** `mongodb-gateway/` (Standalone Node.js + Express gateway with JWT Authentication & Role-Based Authorization)
 
 ---
 
-## 2. How to Deploy & Connect MongoDB Atlas on Vercel
+## 1. Architecture Overview
 
-### Step A: Prepare MongoDB Atlas Network Access
-1. In **MongoDB Atlas → Network Access**, click **Add IP Address**.
-2. Select **Allow Access from Anywhere (`0.0.0.0/0`)** so Vercel's serverless functions can connect.
-3. Have your MongoDB connection string ready (e.g., `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority`).
-
-### Step B: Deploy on Vercel
-1. Sign in to [Vercel](https://vercel.com) with your GitHub account.
-2. Click **Add New → Project** and import your portfolio repository.
-3. Under **Root Directory**, click **Edit** and select `sarosh-portfolio`.
-4. Expand **Environment Variables** and add:
-   - `MONGODB_URI` = your MongoDB Atlas connection string
-   - `MONGODB_DB` = `sarosh_portfolio` *(optional; defaults to `sarosh_portfolio`)*
-   - `ADMIN_SESSION_SECRET` = any long random secret string (e.g., 32+ characters)
-5. Leave Build Command and Output Directory at their defaults and click **Deploy**.
-6. Once deployed:
-   - **Live Website:** `https://<your-project>.vercel.app/`
-   - **Admin Login:** `https://<your-project>.vercel.app/admin.html`
-   - **API Health Check:** `https://<your-project>.vercel.app/api/health`
+- **Vercel (`sarosh-portfolio/`):** Hosts the static public pages (`index.html`, `portfolio.html`, `about.html`, `services.html`, `awards.html`, `contact.html`) and Admin pages (`admin.html`, `admin-panel.html`). Zero database secrets live on Vercel.
+- **MongoDB API Gateway (`mongodb-gateway/`):** Holds `MONGODB_URI` privately and enforces:
+  - **Authentication:** `POST /api/auth/login` verifies credentials (`scrypt` / `SHA-256`) and issues a signed **HS256 JWT** access token.
+  - **Authorization (`requireAuth` + `requireRole('admin')`):** Only valid `admin` JWT tokens can read drafts, save drafts, publish live, discard, restore snapshots, change passwords, or manage the Contact Inbox.
+  - **Public Scope:** `GET /api/public/site-data` (sanitized live content only) and `POST /api/public/contact` (rate-limited inquiry submission).
+  - **Security Hardening:** Strict CORS origin allowlist (`ALLOWED_ORIGINS`), security headers, and brute-force rate limiting on login & contact routes.
 
 ---
 
-## 3. How to Configure the Admin Panel (First-Time Setup)
+## 2. How to Configure & Run the MongoDB API Gateway
 
-1. Visit `https://<your-project>.vercel.app/admin.html`.
-2. Sign in with the initial test credentials:
-   - **Username:** `admin`
-   - **Password:** `Admin@123`
-3. You will be redirected to `admin-panel.html`. Open **Database & Security**:
-   - Confirm **MongoDB Atlas Connection** shows `Connected to MongoDB Atlas`.
-   - Under **Change Admin Password**, enter `Admin@123`, set your new private password, and click **Update Password in Draft** (when MongoDB is connected, this updates your password immediately in the database).
-4. *(Optional Backup)* If you also want GitHub JSON backup, you can optionally enter a GitHub Personal Access Token under **Optional Backup: GitHub Repository Connection**.
+### Step A: Prepare MongoDB Atlas
+1. In **MongoDB Atlas → Network Access**, add the IP address of the server hosting `mongodb-gateway` (or `0.0.0.0/0` if hosted on a cloud platform like Render/Railway).
+2. Copy your MongoDB connection string and replace `<db_password>` with your database user's password.
+
+### Step B: Configure Gateway Environment Variables
+Create a `.env` file inside `mongodb-gateway/` (based on `mongodb-gateway/.env.example`) or add these Environment Variables in your Gateway host (Render, Railway, Fly.io, or VPS):
+
+- `PORT` = `4000`
+- `MONGODB_URI` = `mongodb+srv://saroshfaheemsf_db_user:<db_password>@my-portfolio.fqwxj3n.mongodb.net/?retryWrites=true&w=majority`
+- `MONGODB_DB` = `sarosh_portfolio`
+- `ALLOWED_ORIGINS` = comma-separated allowed frontend URLs (e.g., `https://your-portfolio.vercel.app,http://localhost:5500`)
+- `JWT_SECRET` = a long random secret string (32+ characters)
+- `JWT_EXPIRES_IN` = `43200` *(12 hours)*
+
+### Step C: Start or Deploy the Gateway
+- **Local Test:**
+  ```bash
+  cd mongodb-gateway
+  npm install
+  npm start
+  ```
+- **Cloud Host (Render / Railway / VPS):** Set the root directory to `mongodb-gateway`, build command to `npm install`, and start command to `npm start`.
+- Verify it is live by visiting `<your-gateway-url>/api/health` — it should return `{"ok":true,"gateway":"online","connected":true}`.
 
 ---
 
-## 4. How to Edit, Preview & Publish Updates
+## 3. How to Deploy the Frontend on Vercel
 
-1. **Edit Safely in Draft:** Make any changes across **Theme & Brand**, **Home Page**, **Portfolio Projects**, **About Page**, **Services & Pricing**, **Awards & Achievements**, or **Contact & Socials**. Changes automatically sync to the `draft` document in MongoDB Atlas without disturbing live visitors.
-2. **Preview Privately:** Click **Preview Draft** in the top bar to open `index.html?preview=draft` and inspect your changes across every page before publishing.
-3. **Discard (Optional):** Click **Discard Draft** at any time to reset unfinished edits back to the live version.
-4. **Publish Live:** Click **Publish Live (MongoDB)** in the top bar. MongoDB promotes `draft` → `live` instantly, and all visitors see the updates immediately.
-5. **Contact Inbox:** Open **Contact Inbox** in the sidebar to read, mark read/unread, or delete messages submitted through `contact.html`.
-6. **Rollback / Backup:** Each publish automatically saves up to 5 recent snapshots under **Snapshots & Backup** for 1-click restore, plus manual `site-data.json` export/import.
+1. Set your deployed Gateway URL in `sarosh-portfolio/js/api-config.js` (`window.DEFAULT_GATEWAY_URL = 'https://<your-gateway-url>';`) so all public visitors automatically load live content from the Gateway.
+2. On [Vercel](https://vercel.com), import the repository, set **Root Directory** to `sarosh-portfolio`, leave Build Command/Output Directory empty, and click **Deploy**.
+3. No MongoDB environment variables are needed on Vercel.
+
+---
+
+## 4. How to Configure Admin, Preview & Publish
+
+1. Open `https://<your-project>.vercel.app/admin.html`.
+2. Sign in with `admin` / `Admin@123` (optionally enter your Gateway URL if not already set in `api-config.js`).
+3. You will be redirected to `admin-panel.html` with a verified JWT session.
+4. Open **Database & Security**:
+   - Confirm the Gateway shows **Connected**.
+   - Under **Change Admin Password**, set a strong password (stored using salted `scrypt` in MongoDB Atlas).
+5. **Edit & Preview Without Disturbing Clients:**
+   - All edits sync to the `draft` document in MongoDB.
+   - Click **Preview Draft** to inspect changes privately (`?preview=draft`).
+   - Click **Publish Live (Gateway)** when ready to promote `draft` → `live` instantly.
+   - Use **Contact Inbox** to read/delete visitor messages and **Snapshots & Backup** to restore previous versions.
