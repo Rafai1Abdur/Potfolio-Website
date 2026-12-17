@@ -1,9 +1,5 @@
 /* ============================================================
-   CONTACT PAGE JS
-   NOTE: This is a static front-end form. There is no backend yet,
-   so submissions are not actually sent or stored anywhere. This
-   simulates a submit flow for now; real delivery (email/database)
-   should be wired up once the Admin Panel backend exists.
+   CONTACT PAGE JS — Wired to /api/contact (MongoDB Atlas)
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -14,10 +10,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!form) return;
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    // Basic native validation check
     if (!form.checkValidity()) {
       form.reportValidity();
       status.textContent = 'Please fill in all required fields.';
@@ -30,14 +25,37 @@ document.addEventListener('DOMContentLoaded', () => {
     status.textContent = '';
     status.className = 'contact-form__status';
 
-    // Simulated submit — no backend connected yet.
-    setTimeout(() => {
+    const payload = {
+      name: form.name.value.trim(),
+      email: form.email.value.trim(),
+      projectType: form.projectType.value,
+      budget: form.budget.value,
+      message: form.message.value.trim()
+    };
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok) {
+        status.textContent = data.message || "Message received! Thank you for reaching out — I'll follow up personally.";
+        status.className = 'contact-form__status is-success';
+        form.reset();
+      } else {
+        status.textContent = data.error || 'Could not send right now. Please email saroshfaheem.sf@gmail.com directly.';
+        status.className = 'contact-form__status is-error';
+      }
+    } catch (err) {
+      status.textContent = 'API unavailable in static preview. Please email saroshfaheem.sf@gmail.com directly.';
+      status.className = 'contact-form__status is-error';
+    } finally {
       submitBtn.disabled = false;
       if (submitText) submitText.textContent = 'Send Message';
-      status.textContent = "Thanks — this form isn't wired to a backend yet, so nothing was actually sent. Please email directly for now.";
-      status.className = 'contact-form__status is-success';
-      form.reset();
-    }, 900);
+    }
   });
 
 });

@@ -37,7 +37,7 @@
     <div class="admin-topbar__actions">
       <button type="button" class="btn btn--ghost btn--small" id="previewDraftBtn">Preview Draft</button>
       <button type="button" class="btn btn--ghost btn--small" id="discardDraftBtn">Discard Draft</button>
-      <button type="button" class="btn btn--primary btn--small" id="publishBtn">Publish to GitHub</button>
+      <button type="button" class="btn btn--primary btn--small" id="publishBtn">Publish Live</button>
       <button type="button" class="btn btn--ghost btn--small" id="logoutBtn">Logout</button>
     </div>
   </header>
@@ -46,7 +46,8 @@
     <!-- Sidebar -->
     <aside class="admin-sidebar">
       <nav class="admin-nav" id="adminNav">
-        <button type="button" class="admin-nav__item is-active" data-tab="setup">GitHub &amp; Security</button>
+        <button type="button" class="admin-nav__item is-active" data-tab="setup">Database &amp; Security</button>
+        <button type="button" class="admin-nav__item" data-tab="inbox">Contact Inbox <span id="inboxCountBadge"></span></button>
         <button type="button" class="admin-nav__item" data-tab="theme">Theme &amp; Brand</button>
         <button type="button" class="admin-nav__item" data-tab="home">Home Page</button>
         <button type="button" class="admin-nav__item" data-tab="portfolio">Portfolio Projects</button>
@@ -65,13 +66,22 @@
       <!-- TAB: SETUP & SECURITY -->
       <section class="admin-panel is-active" data-panel="setup">
         <div class="panel-head">
-          <h2>GitHub One-Click Publish &amp; Security</h2>
-          <p>Edits are saved locally as a <strong>Draft</strong> on this device so visitors never see unfinished changes. Click <strong>Publish to GitHub</strong> when ready—Vercel will auto-deploy in seconds.</p>
+          <h2>MongoDB Atlas, GitHub &amp; Security</h2>
+          <p>Edits are saved to your <strong>Draft</strong> first so visitors never see unfinished changes. When MongoDB Atlas is connected, clicking <strong>Publish Live</strong> updates the website instantly without waiting for a rebuild.</p>
         </div>
 
         <div class="admin-card">
-          <h3>GitHub Repository Connection (Stored Locally Only)</h3>
-          <p class="admin-muted">Your GitHub Personal Access Token stays in this browser's localStorage and is never saved into <code>site-data.json</code>.</p>
+          <div class="card-head-row">
+            <h3>MongoDB Atlas Connection</h3>
+            <button type="button" class="btn btn--ghost btn--small" id="checkMongoBtn">Check Status</button>
+          </div>
+          <p class="admin-inline-status" id="mongoStatusMsg">Checking API connection…</p>
+          <p class="admin-muted">Set <code>MONGODB_URI</code> and <code>ADMIN_SESSION_SECRET</code> in your Vercel Project Environment Variables. If not configured, the panel falls back to local browser Draft + GitHub Publish.</p>
+        </div>
+
+        <div class="admin-card">
+          <h3>Optional Backup: GitHub Repository Connection</h3>
+          <p class="admin-muted">Optional fallback if you want to commit <code>site-data.json</code> back to GitHub. Your Personal Access Token stays in this browser only.</p>
           <div class="admin-grid-2">
             <div class="admin-field">
               <label for="ghOwner">GitHub Username / Owner</label>
@@ -103,7 +113,7 @@
 
         <div class="admin-card">
           <h3>Change Admin Password</h3>
-          <p class="admin-muted">After changing your password, click <strong>Publish to GitHub</strong> so your new password hash is saved to the live config.</p>
+          <p class="admin-muted">Updates your password immediately in MongoDB Atlas (or in Draft when running without the API).</p>
           <div class="admin-grid-3">
             <div class="admin-field">
               <label for="curPass">Current Password</label>
@@ -337,6 +347,21 @@
             <div class="admin-field"><label>LinkedIn URL</label><input type="url" data-bind="contact.socials.linkedin" placeholder="https://linkedin.com/in/..."></div>
             <div class="admin-field"><label>GitHub URL</label><input type="url" data-bind="contact.socials.github" placeholder="https://github.com/..."></div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB: CONTACT INBOX -->
+      <section class="admin-panel" data-panel="inbox">
+        <div class="panel-head">
+          <h2>Contact Form Inbox</h2>
+          <p>Messages submitted by visitors through the Contact page are stored in MongoDB Atlas.</p>
+        </div>
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Visitor Inquiries</h3>
+            <button type="button" class="btn btn--ghost btn--small" id="refreshInboxBtn">Refresh Inbox</button>
+          </div>
+          <div id="inboxList" class="repeater-list"></div>
         </div>
       </section>
 

@@ -1,0 +1,9 @@
+{
+  "name": "sarosh-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Muhammad Sarosh Faheem portfolio website with Vercel serverless MongoDB Atlas API and Admin Panel.",
+  "dependencies": {
+    "mongodb": "^6.12.0"
+  }
+}

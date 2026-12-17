@@ -1,6 +1,7 @@
 /* ============================================================
    PORTFOLIO ADMIN PANEL JS
-   Option 1: Local Draft + Preview + GitHub One-Click Publish
+   MongoDB Atlas (Instant Draft/Publish + Contact Inbox)
+   with Local Draft + GitHub Publish Fallback
    ============================================================ */
 (function () {
   const DRAFT_KEY = 'msf_draft_data';
@@ -18,6 +19,10 @@
 
   let liveData = null;
   let draftData = null;
+  let apiSnapshots = [];
+  let mongoConnected = false;
+  let mongoStatusDetail = 'Checking API connection…';
+  let draftSyncTimer = null;
 
   /* ---------- Utilities ---------- */
   const deepClone = (obj) => JSON.parse(JSON.stringify(obj));
@@ -69,6 +74,20 @@
   const saveDraft = () => {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
     updateDraftBadge();
+    if (mongoConnected) {
+      clearTimeout(draftSyncTimer);
+      draftSyncTimer = setTimeout(async () => {
+        try {
+          await fetch('/api/site-data', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: draftData })
+          });
+        } catch (e) {
+          console.warn('Draft sync to MongoDB failed:', e);
+        }
+      }, 450);
+    }
   };
 
   const updateDraftBadge = () => {
@@ -106,8 +125,51 @@
     });
   };
 
-  /* ---------- Load Data ---------- */
-  const loadInitialData = async () => {
+  /* ---------- MongoDB Health & Data Loading ---------- */
+  const checkMongoHealth = async () => {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      const info = await res.json().catch(() => null);
+      if (res.ok && info && info.ok) {
+        mongoConnected = true;
+        mongoStatusDetail = `Connected to MongoDB Atlas (database: ${info.database})`;
+        return true;
+      }
+      mongoConnected = false;
+      mongoStatusDetail = (info && info.message) || 'MongoDB API unavailable (using local Draft + GitHub mode).';
+      return false;
+    } catch {
+      mongoConnected = false;
+      mongoStatusDetail = 'Static mode detected (MongoDB API requires Vercel / vercel dev).';
+      return false;
+    }
+  };
+
+  const loadInitialData = async (isPanelPage) => {
+    await checkMongoHealth();
+
+    if (mongoConnected && isPanelPage) {
+      try {
+        const res = await fetch('/api/site-data?mode=draft', { cache: 'no-store' });
+        if (res.status === 401) {
+          sessionStorage.removeItem(SESSION_KEY);
+          window.location.replace('admin.html');
+          return false;
+        }
+        if (res.ok) {
+          const payload = await res.json();
+          liveData = payload.live;
+          draftData = payload.draft;
+          apiSnapshots = payload.snapshots || [];
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+          if (draftData) applyTheme(draftData.theme);
+          return true;
+        }
+      } catch (e) {
+        console.warn('Failed to load draft from MongoDB API:', e);
+      }
+    }
+
     try {
       const res = await fetch('data/site-data.json', { cache: 'no-store' });
       if (res.ok) liveData = await res.json();
@@ -122,14 +184,30 @@
       draftData = deepClone(liveData);
     }
     if (draftData) applyTheme(draftData.theme);
+    return true;
   };
 
   /* ---------- Login Flow (admin.html) ---------- */
-  const initLogin = () => {
+  const initLogin = async () => {
     const loginForm = document.getElementById('loginForm');
     if (!loginForm) return;
     const loginError = document.getElementById('loginError');
     const loginHint = document.getElementById('loginHint');
+
+    if (mongoConnected) {
+      try {
+        const authRes = await fetch('/api/auth', { cache: 'no-store' });
+        const authInfo = await authRes.json().catch(() => ({}));
+        if (authInfo.authenticated) {
+          sessionStorage.setItem(SESSION_KEY, '1');
+          window.location.replace('admin-panel.html');
+          return;
+        }
+      } catch {}
+    } else if (sessionStorage.getItem(SESSION_KEY) === '1' && draftData) {
+      window.location.replace('admin-panel.html');
+      return;
+    }
 
     const activeAdmin = (draftData && draftData.admin) || (liveData && liveData.admin) || {
       username: 'admin',
@@ -141,22 +219,38 @@
       loginHint.hidden = true;
     }
 
-    if (sessionStorage.getItem(SESSION_KEY) === '1' && draftData) {
-      window.location.replace('admin-panel.html');
-      return;
-    }
-
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       loginError.textContent = '';
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value;
+
+      if (mongoConnected) {
+        try {
+          const res = await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: user, password: pass })
+          });
+          const result = await res.json().catch(() => ({}));
+          if (res.ok && result.ok) {
+            sessionStorage.setItem(SESSION_KEY, '1');
+            window.location.href = 'admin-panel.html';
+            return;
+          }
+          loginError.textContent = result.error || 'Invalid username or password.';
+          return;
+        } catch {
+          loginError.textContent = 'Could not reach authentication server.';
+          return;
+        }
+      }
+
       if (!draftData) {
         loginError.textContent = 'Site data could not be loaded. Run on a local server or Vercel.';
         return;
       }
-      const user = document.getElementById('loginUser').value.trim();
-      const pass = document.getElementById('loginPass').value;
       const hash = await sha256(pass);
-
       const expectedUser = (draftData.admin && draftData.admin.username) || 'admin';
       const expectedHash = (draftData.admin && draftData.admin.passwordHash) || activeAdmin.passwordHash;
 
@@ -236,8 +330,21 @@
   };
 
   /* ---------- Editors Rendering ---------- */
+  const updateMongoStatusUI = () => {
+    const statusEl = document.getElementById('mongoStatusMsg');
+    if (statusEl) {
+      statusEl.textContent = mongoStatusDetail;
+      statusEl.style.color = mongoConnected ? '#34D399' : '';
+    }
+    const pubBtn = document.getElementById('publishBtn');
+    if (pubBtn) {
+      pubBtn.textContent = mongoConnected ? 'Publish Live (MongoDB)' : 'Publish to GitHub';
+    }
+  };
+
   const renderAllEditors = () => {
     if (!draftData) return;
+    updateMongoStatusUI();
     updateDraftBadge();
     renderSetupTab();
     renderThemeTab();
@@ -248,6 +355,7 @@
     renderServicesEditor();
     renderAwardsEditor();
     renderSnapshotsTab();
+    loadInbox();
   };
 
   const renderBoundInputs = () => {
@@ -703,12 +811,85 @@
     });
   };
 
+  const loadInbox = async () => {
+    const wrap = document.getElementById('inboxList');
+    const badge = document.getElementById('inboxCountBadge');
+    if (!wrap) return;
+
+    if (!mongoConnected) {
+      wrap.innerHTML = '<p class="admin-muted">Connect MongoDB Atlas (<code>MONGODB_URI</code> on Vercel) to receive and manage Contact Form messages here.</p>';
+      if (badge) badge.textContent = '';
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/contact', { cache: 'no-store' });
+      if (!res.ok) {
+        wrap.innerHTML = '<p class="admin-muted">Unable to load messages.</p>';
+        return;
+      }
+      const data = await res.json();
+      const msgs = data.messages || [];
+      const unread = msgs.filter((m) => !m.read).length;
+      if (badge) badge.textContent = unread ? `(${unread})` : '';
+
+      if (!msgs.length) {
+        wrap.innerHTML = '<p class="admin-muted">No inquiries yet. Messages sent from the Contact page will appear here.</p>';
+        return;
+      }
+
+      wrap.innerHTML = msgs.map((m) => `
+        <div class="repeater-item">
+          <div class="repeater-item__head">
+            <div>
+              <span class="repeater-item__title">${escapeHtml(m.name)} &lt;${escapeHtml(m.email)}&gt; ${m.read ? '' : '<span style="color:var(--orange-400);font-size:12px;">• Unread</span>'}</span>
+              <p class="admin-muted">${new Date(m.createdAt).toLocaleString()} · ${escapeHtml(m.projectType || 'General')} · Budget: ${escapeHtml(m.budget || 'N/A')}</p>
+            </div>
+            <div class="repeater-item__controls">
+              <button type="button" class="btn btn--ghost btn--small" data-msg-toggle="${escapeHtml(m._id)}" data-read="${m.read ? '1' : '0'}">${m.read ? 'Mark Unread' : 'Mark Read'}</button>
+              <button type="button" class="btn-danger-ghost" data-msg-del="${escapeHtml(m._id)}">Delete</button>
+            </div>
+          </div>
+          <p style="font-size:14px;color:var(--text-1);white-space:pre-wrap;">${escapeHtml(m.message)}</p>
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('[data-msg-toggle]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-msg-toggle');
+          const nextRead = btn.getAttribute('data-read') !== '1';
+          await fetch('/api/contact', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, read: nextRead })
+          });
+          loadInbox();
+        });
+      });
+
+      wrap.querySelectorAll('[data-msg-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Delete this message permanently?')) return;
+          const id = btn.getAttribute('data-msg-del');
+          await fetch(`/api/contact?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+          loadInbox();
+        });
+      });
+    } catch {
+      wrap.innerHTML = '<p class="admin-muted">Error loading messages.</p>';
+    }
+  };
+
   const renderSnapshotsTab = () => {
     const wrap = document.getElementById('snapshotsList');
     let list = [];
-    try { list = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]'); } catch { list = []; }
+    if (mongoConnected) {
+      list = apiSnapshots || [];
+    } else {
+      try { list = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]'); } catch { list = []; }
+    }
     if (!list.length) {
-      wrap.innerHTML = '<p class="admin-muted">No published snapshots yet. Snapshots are created automatically each time you click Publish to GitHub.</p>';
+      wrap.innerHTML = '<p class="admin-muted">No published snapshots yet. Snapshots are created automatically each time you publish.</p>';
       return;
     }
     wrap.innerHTML = list.map((snap, i) => `
@@ -724,8 +905,25 @@
     `).join('');
 
     wrap.querySelectorAll('[data-restore-snap]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const snap = list[Number(btn.getAttribute('data-restore-snap'))];
+      btn.addEventListener('click', async () => {
+        const idx = Number(btn.getAttribute('data-restore-snap'));
+        if (mongoConnected) {
+          const res = await fetch('/api/site-data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'restoreSnapshot', index: idx })
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (res.ok && payload.draft) {
+            draftData = payload.draft;
+            applyTheme(draftData.theme);
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+            renderAllEditors();
+            showToast('Snapshot restored into MongoDB Draft.');
+          }
+          return;
+        }
+        const snap = list[idx];
         if (!snap) return;
         draftData = deepClone(snap.data);
         applyTheme(draftData.theme);
@@ -753,9 +951,25 @@
       window.open('index.html?preview=draft', '_blank');
     });
 
-    document.getElementById('discardDraftBtn').addEventListener('click', () => {
+    document.getElementById('discardDraftBtn').addEventListener('click', async () => {
       if (!liveData) return;
       if (!confirm('Discard all unpublished draft changes and revert to the live site?')) return;
+      if (mongoConnected) {
+        const res = await fetch('/api/site-data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'discard' })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (res.ok && payload.draft) {
+          draftData = payload.draft;
+          applyTheme(draftData.theme);
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+          renderAllEditors();
+          showToast('MongoDB Draft reset to match the live website.');
+          return;
+        }
+      }
       draftData = deepClone(liveData);
       applyTheme(draftData.theme);
       saveDraft();
@@ -763,10 +977,33 @@
       showToast('Draft reset to match the live website.');
     });
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      if (mongoConnected) {
+        try {
+          await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'logout' })
+          });
+        } catch {}
+      }
       sessionStorage.removeItem(SESSION_KEY);
       window.location.href = 'admin.html';
     });
+
+    const checkMongoBtn = document.getElementById('checkMongoBtn');
+    if (checkMongoBtn) {
+      checkMongoBtn.addEventListener('click', async () => {
+        await checkMongoHealth();
+        updateMongoStatusUI();
+        showToast(mongoStatusDetail, !mongoConnected);
+      });
+    }
+
+    const refreshInboxBtn = document.getElementById('refreshInboxBtn');
+    if (refreshInboxBtn) {
+      refreshInboxBtn.addEventListener('click', () => loadInbox());
+    }
 
     // Hero photo upload
     document.getElementById('heroPhotoInput').addEventListener('change', async (e) => {
@@ -892,6 +1129,21 @@
       if (next.length < 6) return showToast('New password must be at least 6 characters.', true);
       if (next !== conf) return showToast('New passwords do not match.', true);
 
+      if (mongoConnected) {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'changePassword', currentPassword: cur, newPassword: next })
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) return showToast(result.error || 'Password update failed.', true);
+        document.getElementById('curPass').value = '';
+        document.getElementById('newPass').value = '';
+        document.getElementById('confirmPass').value = '';
+        showToast('Password updated immediately in MongoDB Atlas.');
+        return;
+      }
+
       const curHash = await sha256(cur);
       if (curHash !== draftData.admin.passwordHash) {
         return showToast('Current password is incorrect.', true);
@@ -929,16 +1181,45 @@
       }
     });
 
-    // Publish to GitHub
+    // Publish Live (MongoDB Atlas primary, or GitHub fallback)
     document.getElementById('publishBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('publishBtn');
+
+      if (mongoConnected) {
+        btn.disabled = true;
+        btn.textContent = 'Publishing…';
+        try {
+          clearTimeout(draftSyncTimer);
+          const res = await fetch('/api/site-data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'publish', data: draftData })
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(payload.error || 'Publish failed');
+
+          liveData = payload.live;
+          draftData = payload.draft;
+          apiSnapshots = payload.snapshots || [];
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+          renderAllEditors();
+          showToast('Published live to MongoDB Atlas! Changes are visible immediately.');
+        } catch (err) {
+          showToast(`MongoDB publish failed: ${err.message}`, true);
+        } finally {
+          btn.disabled = false;
+          updateMongoStatusUI();
+        }
+        return;
+      }
+
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo || !cfg.token) {
-        showToast('Set up your GitHub Token in "GitHub & Security" first.', true);
+        showToast('Connect MongoDB Atlas on Vercel OR configure GitHub Token in "Database & Security".', true);
         document.querySelector('[data-tab="setup"]').click();
         return;
       }
 
-      const btn = document.getElementById('publishBtn');
       btn.disabled = true;
       btn.textContent = 'Publishing…';
 
@@ -989,7 +1270,7 @@
         showToast(`Publish failed: ${err.message}`, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publish to GitHub';
+        updateMongoStatusUI();
       }
     });
   };
@@ -997,14 +1278,14 @@
   /* ---------- Init ---------- */
   document.addEventListener('DOMContentLoaded', async () => {
     const isPanelPage = Boolean(document.getElementById('adminApp'));
-    if (isPanelPage && sessionStorage.getItem(SESSION_KEY) !== '1') {
-      window.location.replace('admin.html');
-      return;
-    }
-
-    await loadInitialData();
+    const ok = await loadInitialData(isPanelPage);
+    if (!ok) return;
 
     if (isPanelPage) {
+      if (!mongoConnected && sessionStorage.getItem(SESSION_KEY) !== '1') {
+        window.location.replace('admin.html');
+        return;
+      }
       wireEvents();
       renderAllEditors();
     } else {

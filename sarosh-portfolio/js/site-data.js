@@ -459,13 +459,28 @@
 
     if (isPreviewMode) {
       try {
-        const rawDraft = localStorage.getItem(DRAFT_KEY);
-        if (rawDraft) {
-          data = JSON.parse(rawDraft);
+        const res = await fetch('/api/site-data?mode=draft', { cache: 'no-store' });
+        if (res.ok) {
+          const payload = await res.json();
+          if (payload && payload.draft) data = payload.draft;
         }
-      } catch (e) {
-        console.warn('Invalid draft data in localStorage, falling back to live JSON.', e);
+      } catch (e) {}
+
+      if (!data) {
+        try {
+          const rawDraft = localStorage.getItem(DRAFT_KEY);
+          if (rawDraft) data = JSON.parse(rawDraft);
+        } catch (e) {
+          console.warn('Invalid draft data in localStorage, falling back to live JSON.', e);
+        }
       }
+    }
+
+    if (!data) {
+      try {
+        const apiRes = await fetch('/api/site-data', { cache: 'no-store' });
+        if (apiRes.ok) data = await apiRes.json();
+      } catch (e) {}
     }
 
     if (!data) {
