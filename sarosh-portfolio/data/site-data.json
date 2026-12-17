@@ -1,0 +1,482 @@
+{
+  "theme": "charcoal-orange",
+  "brand": {
+    "mark": "MSF",
+    "name": "Sarosh Faheem",
+    "fullName": "Muhammad Sarosh Faheem",
+    "tagline": "Transforming traditional business into digitalization.",
+    "footerNote": "Built with intent, not templates."
+  },
+  "admin": {
+    "username": "admin",
+    "passwordHash": "e86f78a8a3caf0b60d8e74e5942aa6d86dc150cd3c03338aef25b7d2d7e3acc7",
+    "isDefaultPassword": true
+  },
+  "home": {
+    "hero": {
+      "eyebrow": "Business Digitalization & AI Automation",
+      "firstName": "Muhammad Sarosh",
+      "lastName": "Faheem",
+      "titleLine1": "SAP S/4HANA MM Consultant · AI Automation Engineer",
+      "titleLine2": "MarCom Technologist · STEM/Robotics Instructor",
+      "tagline": "“Transforming Traditional Business into Digitalization”",
+      "availabilityBadge": "Available for select projects",
+      "profileImage": "",
+      "primaryCtaText": "View My Work",
+      "secondaryCtaText": "Let’s Talk"
+    },
+    "stats": [
+      { "number": 150, "decimals": 0, "suffix": "+", "label": "Projects Completed" },
+      { "number": 45, "decimals": 0, "suffix": "+", "label": "Clients Served" },
+      { "number": 5, "decimals": 0, "suffix": "+", "label": "Years Experience" },
+      { "number": 4.7, "decimals": 1, "suffix": "/5", "label": "Average Client Rating" }
+    ],
+    "servicesTeaser": {
+      "eyebrow": "What I Do",
+      "title": "Four disciplines. One operating system for growth.",
+      "items": [
+        {
+          "title": "SAP S/4HANA MM Consulting",
+          "desc": "Rebuilding procurement, inventory & MM workflows for real operational speed.",
+          "iconColor": "orange"
+        },
+        {
+          "title": "AI Automation & Agentic Workflows",
+          "desc": "Designing AI agents and automations that remove repetitive work at the root.",
+          "iconColor": "blue"
+        },
+        {
+          "title": "MarCom Technology Strategy",
+          "desc": "Connecting marketing strategy to the technology stack that actually runs it.",
+          "iconColor": "orange"
+        },
+        {
+          "title": "STEM & Robotics Instruction",
+          "desc": "Teaching robotics and STEM fundamentals that turn curiosity into capability.",
+          "iconColor": "blue"
+        }
+      ]
+    },
+    "featuredWork": {
+      "eyebrow": "Selected Work",
+      "title": "A few highlights from my work.",
+      "items": [
+        {
+          "tag": "ERP · Manufacturing",
+          "title": "SAP MM Rollout",
+          "desc": "End-to-end S/4HANA MM implementation for a mid-size manufacturer.",
+          "thumbClass": "work-card__thumb--a",
+          "image": ""
+        },
+        {
+          "tag": "AI Automation",
+          "title": "Agentic Workflow Suite",
+          "desc": "A fleet of AI agents automating operations for a growing agency.",
+          "thumbClass": "work-card__thumb--b",
+          "image": ""
+        },
+        {
+          "tag": "EdTech · STEM",
+          "title": "Robotics Curriculum",
+          "desc": "A hands-on robotics program built for a growing STEM academy.",
+          "thumbClass": "work-card__thumb--c",
+          "image": ""
+        },
+        {
+          "tag": "MarCom · Rebrand",
+          "title": "Digital Rebrand & MarCom",
+          "desc": "A full marketing-technology overhaul behind a brand relaunch.",
+          "thumbClass": "work-card__thumb--d",
+          "image": ""
+        }
+      ]
+    },
+    "testimonials": {
+      "eyebrow": "Client Words",
+      "title": "What it’s like on the other side.",
+      "items": [
+        {
+          "quote": "Sarosh didn’t just consult, he rebuilt how our procurement team actually works day to day. The change was visible within a month.",
+          "initials": "A.K.",
+          "name": "Operations Director",
+          "role": "Manufacturing Client"
+        },
+        {
+          "quote": "He speaks both languages, business and engineering, which is rare. Our automation backlog finally moved.",
+          "initials": "R.S.",
+          "name": "Founder",
+          "role": "Digital Agency"
+        },
+        {
+          "quote": "Patient, structured, and genuinely invested in outcomes, not just deliverables. Highly recommended.",
+          "initials": "F.H.",
+          "name": "Program Lead",
+          "role": "STEM Academy"
+        }
+      ]
+    },
+    "brands": {
+      "label": "Trusted by teams across industries",
+      "items": [
+        "NORTHFIELD & CO",
+        "VERTA GROUP",
+        "BLUEPEAK INDUSTRIES",
+        "HALVERN TECH",
+        "ORION MFG",
+        "CASCADE PARTNERS"
+      ]
+    },
+    "closingCta": {
+      "eyebrow": "Start a Project",
+      "titleLine1": "Let’s turn your next",
+      "titleLine2": "bottleneck into a system.",
+      "sub": "Business consultation, digitalization or AI automation, one conversation is enough to find the fit."
+    }
+  },
+  "portfolio": {
+    "hero": {
+      "eyebrow": "Selected Work",
+      "titlePrefix": "The ",
+      "titleAccent": "full showcase.",
+      "sub": "Every project below is filed under one discipline. Filter to the work that matters to you."
+    },
+    "projects": [
+      {
+        "id": "proj-1",
+        "category": "sap",
+        "tag": "SAP S/4HANA",
+        "title": "S/4HANA MM Rollout",
+        "fullTitle": "S/4HANA MM Rollout — Precision Manufacturing",
+        "line": "Redesigned procurement & inventory workflows end to end.",
+        "desc": "Led end-to-end SAP S/4HANA Materials Management implementation, redesigning procurement and inventory workflows for a mid-size manufacturer, cutting purchase-order cycle time significantly.",
+        "thumbClass": "thumb--sap-1",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-2",
+        "category": "ai",
+        "tag": "AI Automation",
+        "title": "Agentic Workflow Suite",
+        "fullTitle": "Agentic Workflow Suite — Operations Automation",
+        "line": "Built AI agents that automate day-to-day operations.",
+        "desc": "Designed and deployed a fleet of AI agents to automate recurring operational tasks for a growing digital agency, replacing manual handoffs with a self-running pipeline.",
+        "thumbClass": "thumb--ai-1",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-3",
+        "category": "robotics",
+        "tag": "Robotics/STEM",
+        "title": "Robotics Curriculum",
+        "fullTitle": "Robotics Curriculum — Hands-On STEM Program",
+        "line": "Designed a hands-on program for a STEM academy.",
+        "desc": "Built and taught a hands-on robotics curriculum for a growing STEM academy, structured around progressive challenges that turned curiosity into real technical capability.",
+        "thumbClass": "thumb--robotics-1",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-4",
+        "category": "marketing",
+        "tag": "Digital Marketing",
+        "title": "Digital Rebrand & MarCom",
+        "fullTitle": "Digital Rebrand & MarCom Overhaul",
+        "line": "Aligned the marketing stack with a new brand relaunch.",
+        "desc": "Rebuilt the marketing-technology stack behind a full brand relaunch, aligning campaign tooling, analytics and content operations with the new positioning.",
+        "thumbClass": "thumb--marketing-1",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-5",
+        "category": "ecommerce",
+        "tag": "ECommerce",
+        "title": "Storefront Digitalization",
+        "fullTitle": "Storefront Digitalization — Retail Client",
+        "line": "Migrated a legacy retailer onto a connected ecommerce stack.",
+        "desc": "Migrated a legacy retail storefront onto a modern ecommerce platform, integrating inventory, checkout and fulfilment into one connected system.",
+        "thumbClass": "thumb--ecommerce-1",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-6",
+        "category": "sap",
+        "tag": "SAP S/4HANA",
+        "title": "Inventory Optimization",
+        "fullTitle": "Inventory Optimization — SAP MM Fine-Tuning",
+        "line": "Fine-tuned SAP MM to fix stock and receipt issues.",
+        "desc": "Audited and fine-tuned an existing SAP MM setup for a distribution company, resolving stock discrepancies and streamlining goods-receipt processes.",
+        "thumbClass": "thumb--sap-2",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-7",
+        "category": "ai",
+        "tag": "AI Automation",
+        "title": "AI Support Triage",
+        "fullTitle": "AI Support Triage — Customer Operations",
+        "line": "Automated ticket classification and routing with AI.",
+        "desc": "Implemented an AI-driven ticket triage system that classifies and routes customer support requests automatically, reducing first-response time.",
+        "thumbClass": "thumb--ai-2",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-8",
+        "category": "ecommerce",
+        "tag": "ECommerce",
+        "title": "Checkout Conversion Sprint",
+        "fullTitle": "Checkout Conversion Sprint",
+        "line": "Restructured a checkout funnel to cut cart abandonment.",
+        "desc": "Ran a focused optimization sprint on an ecommerce checkout flow, restructuring the funnel and payment steps to reduce cart abandonment.",
+        "thumbClass": "thumb--ecommerce-2",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-9",
+        "category": "marketing",
+        "tag": "Digital Marketing",
+        "title": "Campaign Analytics Dashboard",
+        "fullTitle": "Campaign Analytics Dashboard",
+        "line": "Unified multi-channel campaign data into one live view.",
+        "desc": "Built a unified campaign analytics dashboard consolidating ad spend, engagement and conversion data across channels into one live view.",
+        "thumbClass": "thumb--marketing-2",
+        "image": "",
+        "visible": true
+      },
+      {
+        "id": "proj-10",
+        "category": "robotics",
+        "tag": "Robotics/STEM",
+        "title": "Junior Robotics Workshop",
+        "fullTitle": "Junior Robotics Workshop Series",
+        "line": "Introduced younger students to robotics fundamentals.",
+        "desc": "Designed a workshop series introducing younger students to robotics fundamentals through guided build-and-code sessions.",
+        "thumbClass": "thumb--robotics-2",
+        "image": "",
+        "visible": true
+      }
+    ]
+  },
+  "about": {
+    "hero": {
+      "eyebrow": "My Story",
+      "titleLine1": "From a data-entry desk",
+      "titleAccent": "digital transformation.",
+      "sub": "Every consultant has an origin point. Mine started far from a boardroom."
+    },
+    "narrative": {
+      "items": [
+        {
+          "mark": "01",
+          "title": "The Starting Point",
+          "p1": "My career began at System Limited, where I worked as a Data Entry Executive in the BPO department during my second year of graduation. It was not a glamorous start, but it taught me discipline, accuracy, and how large businesses actually move information behind the scenes.",
+          "p2": "From there I moved into the ecommerce industry, working in a fulfillment department, close to the operational side of how online businesses actually deliver on their promises."
+        },
+        {
+          "mark": "02",
+          "title": "The Realization",
+          "p1": "Working inside fulfillment, a simple idea kept surfacing: a business tied to one physical location was becoming an old tradition, especially in the era of the internet. I started asking a different question, how could I combine my IT skills with a business mind to help a company become globally present, not just locally known?",
+          "p2": "I tested the idea on a friend's perfume shop, first building an online presence for it across social media, then a website, then linking the two so traffic and trust could flow between them. That small experiment became the blueprint for everything after."
+        },
+        {
+          "mark": "03",
+          "title": "The Progression",
+          "p1": "What started as building pages slowly grew into running paid campaigns, building full websites, optimizing for search and user experience, and building backlinks that compounded results over time. I fell in love with the entire craft of digital storytelling, not just one piece of it.",
+          "p2": "Eventually that same instinct led me into SAP S/4HANA, an ERP system that let me bring an entire business's management onto a single platform, so operations, not just marketing, could run more efficiently. Business thinking and IT skill had fully merged into one discipline."
+        }
+      ],
+      "quote": "“My mission is to help traditional businesses transform into digitalization, for better growth and reach.”",
+      "quoteCite": "— Muhammad Sarosh Faheem"
+    },
+    "timeline": {
+      "eyebrow": "The Journey So Far",
+      "title": "Milestones along the way.",
+      "items": [
+        {
+          "label": "Milestone 01",
+          "title": "Started Digital Creation as a Hobby",
+          "desc": "Built pages and content on social media out of curiosity, with no client and no pressure, just the early spark of a craft."
+        },
+        {
+          "label": "Milestone 02",
+          "title": "First Paid Client",
+          "desc": "The hobby became a service. A friend's perfume shop became the first real business trusted to me, and to the internet."
+        },
+        {
+          "label": "Milestone 03",
+          "title": "Crossed 35 Projects",
+          "desc": "Practice compounded into a real portfolio, spanning social media, websites, SEO and early ERP consulting work."
+        },
+        {
+          "label": "Milestone 04",
+          "title": "7 Platforms, 15 Clients",
+          "desc": "Scaled into managing seven social media platforms across fifteen clients at once, without losing consistency."
+        },
+        {
+          "label": "Milestone 05",
+          "title": "70% Growth, 90% Satisfaction",
+          "desc": "The track record settled into numbers, an average 70% growth for clients, and a 90% client satisfaction rate."
+        }
+      ]
+    },
+    "skills": {
+      "eyebrow": "Core Skills",
+      "title": "The toolkit behind the transformation.",
+      "items": [
+        { "name": "Data Entry Operator", "pct": 95 },
+        { "name": "SEO", "pct": 85 },
+        { "name": "Social Media Marketing", "pct": 90 },
+        { "name": "WordPress", "pct": 88 },
+        { "name": "Shopify", "pct": 82 },
+        { "name": "STEM / Robotics Projects", "pct": 80 },
+        { "name": "Research Work", "pct": 90 },
+        { "name": "Documentation", "pct": 92 },
+        { "name": "SAP S/4HANA Consultancy", "pct": 93 },
+        { "name": "Business Consultancy", "pct": 90 },
+        { "name": "Digital Marketing Consultancy", "pct": 88 }
+      ]
+    },
+    "closingCta": {
+      "eyebrow": "Start a Project",
+      "titleLine1": "Ready to trade tradition",
+      "titleLine2": "for a system that scales?",
+      "sub": "Business consultation, digitalization or AI automation, one conversation is enough to find the fit."
+    }
+  },
+  "services": {
+    "hero": {
+      "eyebrow": "What I Offer",
+      "titlePrefix": "Services built for ",
+      "titleAccent": "real digitalization.",
+      "sub": "From single tasks to a full digital rebuild, pick the scope that fits where your business is right now."
+    },
+    "items": [
+      {
+        "id": "svc-1",
+        "title": "Data Entry Operator",
+        "desc": "Accurate, structured data entry for catalogs, records, and business databases, delivered clean and ready to use.",
+        "amount": "$80",
+        "unit": "per 350 entries",
+        "tags": [],
+        "iconColor": "orange",
+        "featured": false,
+        "badge": "",
+        "visible": true
+      },
+      {
+        "id": "svc-2",
+        "title": "Social Media Managing",
+        "desc": "Full profile management across Facebook, Instagram, TikTok, LinkedIn, and X, kept active, consistent, and on-brand.",
+        "amount": "$50",
+        "unit": "per profile",
+        "tags": ["Facebook", "Instagram", "TikTok", "LinkedIn", "X"],
+        "iconColor": "blue",
+        "featured": false,
+        "badge": "",
+        "visible": true
+      },
+      {
+        "id": "svc-3",
+        "title": "SEO",
+        "desc": "Full-spectrum search optimization across on-page, off-page, technical, local, and media SEO to grow organic visibility.",
+        "amount": "$250",
+        "unit": "per page",
+        "tags": ["On-Page SEO", "Off-Page SEO", "Technical SEO", "Local SEO", "Media SEO"],
+        "iconColor": "orange",
+        "featured": false,
+        "badge": "",
+        "visible": true
+      },
+      {
+        "id": "svc-4",
+        "title": "Full Website Generation",
+        "desc": "A complete website build with optimization, social media linking, and ongoing social media management, your full digital presence handled end to end.",
+        "amount": "$1,000",
+        "unit": "starting, per month",
+        "tags": ["Website Build", "Optimization", "SMM Linking", "Ongoing Management"],
+        "iconColor": "blue",
+        "featured": true,
+        "badge": "Most Complete",
+        "visible": true
+      }
+    ],
+    "closingCta": {
+      "eyebrow": "Not Sure What You Need?",
+      "titleLine1": "Let’s scope it out",
+      "titleLine2": "together, no pressure.",
+      "sub": "Tell me where your business is today, and I’ll tell you honestly which service actually fits."
+    }
+  },
+  "awards": {
+    "hero": {
+      "eyebrow": "Awards & Achievements",
+      "titleLine1": "Recognition earned",
+      "titleAccent": "along the way.",
+      "sub": "A few moments where the work was noticed, from certification to competition."
+    },
+    "items": [
+      {
+        "id": "awd-1",
+        "year": "2024",
+        "issuer": "Issued by SAP · Australian Client Project",
+        "title": "Certified RISE with SAP S/4HANA (Public Cloud) — Sourcing & Procurement (MM)",
+        "desc": "Served as Associate SAP S/4HANA MM | SD Consultant on a brownfield implementation for an Australian company, upgrading their system from ECC 6.0 to the latest S/4HANA On-Premise version. It matters because it proved the ability to handle a live, high-stakes enterprise migration, not just a training environment.",
+        "visible": true
+      },
+      {
+        "id": "awd-2",
+        "year": "2023",
+        "issuer": "Robo ki Duniya · Event Organizers",
+        "title": "STEM/Robotics Instructor — \"Robo ki Duniya\" Event",
+        "desc": "Represented my school at Robo ki Duniya, presenting more than 50 Robotics, Arduino and ESP32-based projects. It matters because it turned classroom teaching into a public showcase of what students could actually build.",
+        "visible": true
+      },
+      {
+        "id": "awd-3",
+        "year": "2022",
+        "issuer": "Daraz · Pakistan's Largest Ecommerce Company",
+        "title": "Top Performer — 11.11 & 12.12 Sales Campaigns",
+        "desc": "Recognized as a top performer during the 11.11 and 12.12 sales events at Daraz, while working as a Fulfillment Officer. It matters because it happened under the highest order volume of the year, when fulfillment accuracy and speed mattered most.",
+        "visible": true
+      },
+      {
+        "id": "awd-4",
+        "year": "2021",
+        "issuer": "KIDS Event · Marketing Competition",
+        "title": "1st Place — Marketing Competition, KIDS Event",
+        "desc": "Led a team that ranked first in the marketing competition at the KIDS event. It matters because it was an early proof that the same instincts that build businesses online also win head-to-head against other strategists.",
+        "visible": true
+      }
+    ],
+    "closingCta": {
+      "eyebrow": "Start a Project",
+      "titleLine1": "Track record aside,",
+      "titleLine2": "let’s build yours next.",
+      "sub": "Business consultation, digitalization or AI automation, one conversation is enough to find the fit."
+    }
+  },
+  "contact": {
+    "hero": {
+      "eyebrow": "Get In Touch",
+      "titlePrefix": "Let's start with a ",
+      "titleAccent": "conversation.",
+      "sub": "Have a project in mind, whether it's channel management, social growth, or a full digital build? Send a few details below and I'll follow up personally."
+    },
+    "email": "saroshfaheem.sf@gmail.com",
+    "whatsapp": "Available on request",
+    "whatsappNumber": "",
+    "responseTime": "Most messages get a reply within 24 to 48 hours on business days.",
+    "socials": {
+      "instagram": "#",
+      "youtube": "#",
+      "linkedin": "#",
+      "github": "#"
+    }
+  }
+}

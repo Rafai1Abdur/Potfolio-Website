@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — Muhammad Sarosh Faheem</title>
+<meta name="robots" content="noindex, nofollow">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-body">
+
+<div class="ambient" aria-hidden="true">
+  <span class="blob blob--orange blob--one"></span>
+  <span class="blob blob--blue blob--two"></span>
+  <div class="grain"></div>
+</div>
+
+<!-- ================= LOGIN SCREEN ================= -->
+<section class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-card__brand">
+      <span class="nav__brand-mark">MSF</span>
+      <div>
+        <h1>Portfolio Admin</h1>
+        <p>Private workspace for Sarosh Faheem</p>
+      </div>
+    </div>
+
+    <form id="loginForm" class="login-form">
+      <div class="admin-field">
+        <label for="loginUser">Username</label>
+        <input type="text" id="loginUser" autocomplete="username" required placeholder="admin">
+      </div>
+      <div class="admin-field">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" autocomplete="current-password" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn--primary btn--large" style="width:100%; justify-content:center;">
+        Sign In to Admin Panel
+      </button>
+      <p class="login-error" id="loginError" role="alert"></p>
+    </form>
+
+    <div class="login-hint" id="loginHint">
+      <strong>First-time test login:</strong> Username <code>admin</code> · Password <code>Admin@123</code><br>
+      <span>Please change this default password in <em>GitHub &amp; Security</em> before going live.</span>
+    </div>
+
+    <div class="login-back">
+      <a href="index.html">← Back to Live Website</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ADMIN APP ================= -->
+<div class="admin-app" id="adminApp" hidden>
+
+  <!-- Top Bar -->
+  <header class="admin-topbar">
+    <div class="admin-topbar__left">
+      <a href="index.html" class="nav__brand">
+        <span class="nav__brand-mark">MSF</span>
+        <span class="nav__brand-text">Admin Panel</span>
+      </a>
+      <span class="draft-badge" id="draftBadge">Draft Synced</span>
+    </div>
+
+    <div class="admin-topbar__actions">
+      <button type="button" class="btn btn--ghost btn--small" id="previewDraftBtn">Preview Draft</button>
+      <button type="button" class="btn btn--ghost btn--small" id="discardDraftBtn">Discard Draft</button>
+      <button type="button" class="btn btn--primary btn--small" id="publishBtn">Publish to GitHub</button>
+      <button type="button" class="btn btn--ghost btn--small" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <nav class="admin-nav" id="adminNav">
+        <button type="button" class="admin-nav__item is-active" data-tab="setup">GitHub &amp; Security</button>
+        <button type="button" class="admin-nav__item" data-tab="theme">Theme &amp; Brand</button>
+        <button type="button" class="admin-nav__item" data-tab="home">Home Page</button>
+        <button type="button" class="admin-nav__item" data-tab="portfolio">Portfolio Projects</button>
+        <button type="button" class="admin-nav__item" data-tab="about">About Page</button>
+        <button type="button" class="admin-nav__item" data-tab="services">Services &amp; Pricing</button>
+        <button type="button" class="admin-nav__item" data-tab="awards">Awards &amp; Achievements</button>
+        <button type="button" class="admin-nav__item" data-tab="contact">Contact &amp; Socials</button>
+        <button type="button" class="admin-nav__item" data-tab="snapshots">Snapshots &amp; Backup</button>
+      </nav>
+    </aside>
+
+    <!-- Main Editor Area -->
+    <main class="admin-main">
+      <div class="admin-toast" id="adminToast" hidden></div>
+
+      <!-- TAB: SETUP & SECURITY -->
+      <section class="admin-panel is-active" data-panel="setup">
+        <div class="panel-head">
+          <h2>GitHub One-Click Publish &amp; Security</h2>
+          <p>Edits are saved locally as a <strong>Draft</strong> on this device so visitors never see unfinished changes. Click <strong>Publish to GitHub</strong> when ready—Vercel will auto-deploy in seconds.</p>
+        </div>
+
+        <div class="admin-card">
+          <h3>GitHub Repository Connection (Stored Locally Only)</h3>
+          <p class="admin-muted">Your GitHub Personal Access Token stays in this browser's localStorage and is never saved into <code>site-data.json</code>.</p>
+          <div class="admin-grid-2">
+            <div class="admin-field">
+              <label for="ghOwner">GitHub Username / Owner</label>
+              <input type="text" id="ghOwner" placeholder="Rafai1Abdur">
+            </div>
+            <div class="admin-field">
+              <label for="ghRepo">Repository Name</label>
+              <input type="text" id="ghRepo" placeholder="Potfolio-Website">
+            </div>
+            <div class="admin-field">
+              <label for="ghBranch">Branch</label>
+              <input type="text" id="ghBranch" placeholder="website-edit">
+            </div>
+            <div class="admin-field">
+              <label for="ghBasePath">Site Subfolder in Repo</label>
+              <input type="text" id="ghBasePath" placeholder="sarosh-portfolio">
+            </div>
+          </div>
+          <div class="admin-field">
+            <label for="ghToken">GitHub Personal Access Token (Contents: Read &amp; Write)</label>
+            <input type="password" id="ghToken" placeholder="ghp_... or github_pat_...">
+          </div>
+          <div class="admin-row-actions">
+            <button type="button" class="btn btn--primary btn--small" id="saveGhBtn">Save GitHub Settings</button>
+            <button type="button" class="btn btn--ghost btn--small" id="testGhBtn">Test Connection</button>
+            <span id="ghStatusMsg" class="admin-inline-status"></span>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Change Admin Password</h3>
+          <p class="admin-muted">After changing your password, click <strong>Publish to GitHub</strong> so your new password hash is saved to the live config.</p>
+          <div class="admin-grid-3">
+            <div class="admin-field">
+              <label for="curPass">Current Password</label>
+              <input type="password" id="curPass">
+            </div>
+            <div class="admin-field">
+              <label for="newPass">New Password</label>
+              <input type="password" id="newPass">
+            </div>
+            <div class="admin-field">
+              <label for="confirmPass">Confirm New Password</label>
+              <input type="password" id="confirmPass">
+            </div>
+          </div>
+          <button type="button" class="btn btn--ghost btn--small" id="changePassBtn">Update Password in Draft</button>
+        </div>
+      </section>
+
+      <!-- TAB: THEME & BRAND -->
+      <section class="admin-panel" data-panel="theme">
+        <div class="panel-head">
+          <h2>Color Theme &amp; Brand Identity</h2>
+          <p>Choose a full-site color palette. It applies across every page immediately in Draft Preview and on the live site once published.</p>
+        </div>
+
+        <div class="admin-card">
+          <h3>Select Website Color Theme</h3>
+          <div class="theme-grid" id="themeGrid"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Brand &amp; Footer Details</h3>
+          <div class="admin-grid-2">
+            <div class="admin-field">
+              <label for="brandMark">Monogram Mark (e.g., MSF)</label>
+              <input type="text" id="brandMark">
+            </div>
+            <div class="admin-field">
+              <label for="brandName">Header Brand Name</label>
+              <input type="text" id="brandName">
+            </div>
+            <div class="admin-field">
+              <label for="brandFullName">Full Name (Copyright)</label>
+              <input type="text" id="brandFullName">
+            </div>
+            <div class="admin-field">
+              <label for="brandFooterNote">Footer Right Note</label>
+              <input type="text" id="brandFooterNote">
+            </div>
+          </div>
+          <div class="admin-field">
+            <label for="brandTagline">Footer Tagline</label>
+            <input type="text" id="brandTagline">
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: HOME PAGE -->
+      <section class="admin-panel" data-panel="home">
+        <div class="panel-head">
+          <h2>Home Page Editor</h2>
+          <p>Update your hero section, profile photo, key numbers, services teaser, featured work, testimonials, and brand marquee.</p>
+        </div>
+
+        <div class="admin-card">
+          <h3>Hero Section &amp; Profile Photo</h3>
+          <div class="image-upload-row">
+            <div class="image-preview-box" id="heroPhotoPreview">No photo</div>
+            <div class="image-upload-controls">
+              <label class="btn btn--ghost btn--small upload-label">
+                Upload Profile Photo
+                <input type="file" id="heroPhotoInput" accept="image/*" hidden>
+              </label>
+              <button type="button" class="btn btn--ghost btn--small" id="clearHeroPhotoBtn">Use Initials Placeholder</button>
+              <p class="admin-muted">Recommended: square or portrait headshot. Automatically optimized on upload.</p>
+            </div>
+          </div>
+          <div class="admin-grid-2">
+            <div class="admin-field"><label>Eyebrow</label><input type="text" data-bind="home.hero.eyebrow"></div>
+            <div class="admin-field"><label>Availability Badge</label><input type="text" data-bind="home.hero.availabilityBadge"></div>
+            <div class="admin-field"><label>First &amp; Middle Name</label><input type="text" data-bind="home.hero.firstName"></div>
+            <div class="admin-field"><label>Last Name (Gradient)</label><input type="text" data-bind="home.hero.lastName"></div>
+            <div class="admin-field"><label>Title Line 1</label><input type="text" data-bind="home.hero.titleLine1"></div>
+            <div class="admin-field"><label>Title Line 2</label><input type="text" data-bind="home.hero.titleLine2"></div>
+          </div>
+          <div class="admin-field"><label>Tagline</label><input type="text" data-bind="home.hero.tagline"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Stat Counters</h3>
+          <div id="statsEditor" class="repeater-list"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Services Teaser (4 Cards on Home)</h3>
+          <div class="admin-grid-2">
+            <div class="admin-field"><label>Eyebrow</label><input type="text" data-bind="home.servicesTeaser.eyebrow"></div>
+            <div class="admin-field"><label>Section Title</label><input type="text" data-bind="home.servicesTeaser.title"></div>
+          </div>
+          <div id="homeServicesEditor" class="repeater-list"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Featured Work (4 Cards on Home)</h3>
+          <div class="admin-grid-2">
+            <div class="admin-field"><label>Eyebrow</label><input type="text" data-bind="home.featuredWork.eyebrow"></div>
+            <div class="admin-field"><label>Section Title</label><input type="text" data-bind="home.featuredWork.title"></div>
+          </div>
+          <div id="featuredWorkEditor" class="repeater-list"></div>
+        </div>
+
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Testimonials</h3>
+            <button type="button" class="btn btn--ghost btn--small" id="addTestiBtn">+ Add Testimonial</button>
+          </div>
+          <div id="testimonialsEditor" class="repeater-list"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Brand Marquee</h3>
+          <div class="admin-field"><label>Section Label</label><input type="text" data-bind="home.brands.label"></div>
+          <div class="admin-field">
+            <label>Brand Names (comma-separated)</label>
+            <input type="text" id="brandsCsvInput" placeholder="NORTHFIELD & CO, VERTA GROUP, ...">
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PORTFOLIO -->
+      <section class="admin-panel" data-panel="portfolio">
+        <div class="panel-head">
+          <h2>Portfolio Projects</h2>
+          <p>Add, edit, hide, or remove projects shown on the Portfolio page and its lightbox.</p>
+        </div>
+        <div class="admin-card">
+          <div class="admin-grid-2">
+            <div class="admin-field"><label>Page Eyebrow</label><input type="text" data-bind="portfolio.hero.eyebrow"></div>
+            <div class="admin-field"><label>Title Accent</label><input type="text" data-bind="portfolio.hero.titleAccent"></div>
+          </div>
+          <div class="admin-field"><label>Page Subtitle</label><input type="text" data-bind="portfolio.hero.sub"></div>
+        </div>
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Project Cards</h3>
+            <button type="button" class="btn btn--primary btn--small" id="addProjectBtn">+ Add Project</button>
+          </div>
+          <div id="projectsEditor" class="repeater-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: ABOUT -->
+      <section class="admin-panel" data-panel="about">
+        <div class="panel-head">
+          <h2>About Page Editor</h2>
+          <p>Edit your origin story, mission quote, career milestones, and skill meters.</p>
+        </div>
+        <div class="admin-card">
+          <h3>Hero &amp; Mission Quote</h3>
+          <div class="admin-grid-2">
+            <div class="admin-field"><label>Hero Line 1</label><input type="text" data-bind="about.hero.titleLine1"></div>
+            <div class="admin-field"><label>Hero Accent</label><input type="text" data-bind="about.hero.titleAccent"></div>
+          </div>
+          <div class="admin-field"><label>Hero Subtitle</label><input type="text" data-bind="about.hero.sub"></div>
+          <div class="admin-field"><label>Mission Quote</label><textarea rows="2" data-bind="about.narrative.quote"></textarea></div>
+        </div>
+        <div class="admin-card">
+          <h3>Story Columns (3 Narrative Blocks)</h3>
+          <div id="narrativeEditor" class="repeater-list"></div>
+        </div>
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Timeline Milestones</h3>
+            <button type="button" class="btn btn--ghost btn--small" id="addMilestoneBtn">+ Add Milestone</button>
+          </div>
+          <div id="timelineEditor" class="repeater-list"></div>
+        </div>
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Core Skills &amp; Percentages</h3>
+            <button type="button" class="btn btn--ghost btn--small" id="addSkillBtn">+ Add Skill</button>
+          </div>
+          <div id="skillsEditor" class="repeater-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SERVICES -->
+      <section class="admin-panel" data-panel="services">
+        <div class="panel-head">
+          <h2>Services &amp; Pricing</h2>
+          <p>Add, remove, or update your services, starting prices, and feature tags.</p>
+        </div>
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Service Cards</h3>
+            <button type="button" class="btn btn--primary btn--small" id="addServiceBtn">+ Add Service</button>
+          </div>
+          <div id="servicesEditor" class="repeater-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: AWARDS -->
+      <section class="admin-panel" data-panel="awards">
+        <div class="panel-head">
+          <h2>Awards &amp; Achievements</h2>
+          <p>Manage your certifications, awards, years, issuers, and impact notes.</p>
+        </div>
+        <div class="admin-card">
+          <div class="card-head-row">
+            <h3>Achievement Timeline</h3>
+            <button type="button" class="btn btn--primary btn--small" id="addAwardBtn">+ Add Award</button>
+          </div>
+          <div id="awardsEditor" class="repeater-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: CONTACT -->
+      <section class="admin-panel" data-panel="contact">
+        <div class="panel-head">
+          <h2>Contact Details &amp; Social Links</h2>
+          <p>Update your email, WhatsApp availability, and social profile links across the entire site.</p>
+        </div>
+        <div class="admin-card">
+          <div class="admin-grid-2">
+            <div class="admin-field"><label>Email Address</label><input type="email" data-bind="contact.email"></div>
+            <div class="admin-field"><label>WhatsApp Display Text</label><input type="text" data-bind="contact.whatsapp"></div>
+            <div class="admin-field"><label>WhatsApp Number (Optional, with country code)</label><input type="text" data-bind="contact.whatsappNumber" placeholder="+923001234567"></div>
+            <div class="admin-field"><label>Response Time Note</label><input type="text" data-bind="contact.responseTime"></div>
+            <div class="admin-field"><label>Instagram URL</label><input type="url" data-bind="contact.socials.instagram" placeholder="https://instagram.com/..."></div>
+            <div class="admin-field"><label>YouTube URL</label><input type="url" data-bind="contact.socials.youtube" placeholder="https://youtube.com/..."></div>
+            <div class="admin-field"><label>LinkedIn URL</label><input type="url" data-bind="contact.socials.linkedin" placeholder="https://linkedin.com/in/..."></div>
+            <div class="admin-field"><label>GitHub URL</label><input type="url" data-bind="contact.socials.github" placeholder="https://github.com/..."></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SNAPSHOTS & BACKUP -->
+      <section class="admin-panel" data-panel="snapshots">
+        <div class="panel-head">
+          <h2>Published Snapshots &amp; JSON Backup</h2>
+          <p>Restore a previous published version into your Draft, or export/import <code>site-data.json</code> manually.</p>
+        </div>
+        <div class="admin-card">
+          <h3>Manual Backup</h3>
+          <div class="admin-row-actions">
+            <button type="button" class="btn btn--ghost btn--small" id="exportJsonBtn">Download site-data.json</button>
+            <label class="btn btn--ghost btn--small upload-label">
+              Import site-data.json into Draft
+              <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
+            </label>
+          </div>
+        </div>
+        <div class="admin-card">
+          <h3>Recent Published Snapshots</h3>
+          <div id="snapshotsList" class="repeater-list"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>

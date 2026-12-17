@@ -2,7 +2,10 @@
    SAROSH FAHEEM — PORTFOLIO SITE JS
    Vanilla JS only. No external libraries.
    ============================================================ */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.SiteDataReady) {
+    try { await window.SiteDataReady; } catch (e) {}
+  }
 
   /* ---------- Footer year ---------- */
   const yearEl = document.getElementById('year');

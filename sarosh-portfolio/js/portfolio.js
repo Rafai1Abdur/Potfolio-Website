@@ -1,7 +1,10 @@
 /* ============================================================
    PORTFOLIO PAGE JS — filters, staggered reveal, lightbox
    ============================================================ */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.SiteDataReady) {
+    try { await window.SiteDataReady; } catch (e) {}
+  }
 
   const grid = document.getElementById('portfolioGrid');
   const cards = Array.from(document.querySelectorAll('.project-card'));
@@ -95,11 +98,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const openLightbox = (card) => {
     lastFocusedCard = card;
     const thumb = card.querySelector('.project-card__thumb');
+    const imgSrc = card.getAttribute('data-image');
     lightboxImage.className = 'lightbox__image';
-    // copy the thumbnail's gradient class so the lightbox image matches
-    thumb.classList.forEach(cls => {
-      if (cls.startsWith('thumb--')) lightboxImage.classList.add(cls);
-    });
+    lightboxImage.innerHTML = '';
+    if (imgSrc) {
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = card.getAttribute('data-title') || 'Project image';
+      lightboxImage.appendChild(img);
+    } else if (thumb) {
+      // copy the thumbnail's gradient class so the lightbox image matches
+      thumb.classList.forEach(cls => {
+        if (cls.startsWith('thumb--')) lightboxImage.classList.add(cls);
+      });
+    }
     lightboxTag.textContent = card.getAttribute('data-tag') || '';
     lightboxTitle.textContent = card.getAttribute('data-title') || '';
     lightboxDesc.textContent = card.getAttribute('data-desc') || '';

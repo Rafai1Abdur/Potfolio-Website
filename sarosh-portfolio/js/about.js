@@ -1,7 +1,10 @@
 /* ============================================================
    ABOUT PAGE JS — animated skill meters on scroll
    ============================================================ */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.SiteDataReady) {
+    try { await window.SiteDataReady; } catch (e) {}
+  }
 
   const skillBars = document.querySelectorAll('[data-fill-bar]');
   const skillPcts = document.querySelectorAll('[data-fill-to]');

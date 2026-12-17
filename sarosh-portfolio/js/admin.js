@@ -1,0 +1,1009 @@
+/* ============================================================
+   PORTFOLIO ADMIN PANEL JS
+   Option 1: Local Draft + Preview + GitHub One-Click Publish
+   ============================================================ */
+(function () {
+  const DRAFT_KEY = 'msf_draft_data';
+  const GH_KEY = 'msf_gh_config';
+  const SNAPSHOTS_KEY = 'msf_snapshots';
+  const SESSION_KEY = 'msf_admin_logged_in';
+
+  const THEMES = [
+    { id: 'charcoal-orange', name: 'Charcoal Orange', desc: 'Default cinematic dark', colors: ['#0A0A0D', '#FF5A1F', '#2F8FFF'] },
+    { id: 'midnight-blue', name: 'Midnight Blue', desc: 'Deep navy & sky cyan', colors: ['#060B16', '#38BDF8', '#6366F1'] },
+    { id: 'slate-purple', name: 'Slate Purple', desc: 'Smoky violet & magenta', colors: ['#0B0A14', '#A855F7', '#EC4899'] },
+    { id: 'emerald-dark', name: 'Emerald Dark', desc: 'Forest obsidian & teal', colors: ['#060E0B', '#10B981', '#06B6D4'] },
+    { id: 'crimson-gold', name: 'Crimson Gold', desc: 'Black, crimson & amber', colors: ['#0D080A', '#EF4444', '#F59E0B'] }
+  ];
+
+  let liveData = null;
+  let draftData = null;
+
+  /* ---------- Utilities ---------- */
+  const deepClone = (obj) => JSON.parse(JSON.stringify(obj));
+
+  const sha256 = async (text) => {
+    const buf = new TextEncoder().encode(text);
+    const hash = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  };
+
+  const escapeHtml = (str) => {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  };
+
+  const getByPath = (obj, path) => path.split('.').reduce((acc, k) => (acc ? acc[k] : undefined), obj);
+  const setByPath = (obj, path, val) => {
+    const keys = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (!cur[keys[i]]) cur[keys[i]] = {};
+      cur = cur[keys[i]];
+    }
+    cur[keys[keys.length - 1]] = val;
+  };
+
+  const showToast = (msg, isError = false) => {
+    const el = document.getElementById('adminToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('is-error', isError);
+    el.hidden = false;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.hidden = true; }, 4200);
+  };
+
+  const applyTheme = (theme) => {
+    if (!theme || theme === 'charcoal-orange') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  };
+
+  const saveDraft = () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+    updateDraftBadge();
+  };
+
+  const updateDraftBadge = () => {
+    const badge = document.getElementById('draftBadge');
+    if (!badge || !liveData || !draftData) return;
+    const isDirty = JSON.stringify(liveData) !== JSON.stringify(draftData);
+    badge.textContent = isDirty ? 'Unsaved Draft Changes' : 'In Sync with Live';
+    badge.classList.toggle('is-dirty', isDirty);
+  };
+
+  /* ---------- Image Resize/Compression ---------- */
+  const compressImageFile = (file, maxWidth = 1200, quality = 0.85) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  /* ---------- Load Data ---------- */
+  const loadInitialData = async () => {
+    try {
+      const res = await fetch('data/site-data.json', { cache: 'no-store' });
+      if (res.ok) liveData = await res.json();
+    } catch (e) {
+      console.warn('Could not fetch data/site-data.json:', e);
+    }
+    const rawDraft = localStorage.getItem(DRAFT_KEY);
+    if (rawDraft) {
+      try { draftData = JSON.parse(rawDraft); } catch (e) { draftData = null; }
+    }
+    if (!draftData && liveData) {
+      draftData = deepClone(liveData);
+    }
+    if (draftData) applyTheme(draftData.theme);
+  };
+
+  /* ---------- Login Flow ---------- */
+  const initLogin = () => {
+    const loginScreen = document.getElementById('loginScreen');
+    const adminApp = document.getElementById('adminApp');
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const loginHint = document.getElementById('loginHint');
+
+    const activeAdmin = (draftData && draftData.admin) || (liveData && liveData.admin) || {
+      username: 'admin',
+      passwordHash: 'e86f78a8a3caf0b60d8e74e5942aa6d86dc150cd3c03338aef25b7d2d7e3acc7',
+      isDefaultPassword: true
+    };
+
+    if (loginHint && activeAdmin.isDefaultPassword === false) {
+      loginHint.hidden = true;
+    }
+
+    const enterApp = () => {
+      loginScreen.hidden = true;
+      adminApp.hidden = false;
+      renderAllEditors();
+    };
+
+    if (sessionStorage.getItem(SESSION_KEY) === '1' && draftData) {
+      enterApp();
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.textContent = '';
+      if (!draftData) {
+        loginError.textContent = 'Site data could not be loaded. Run on a local server or Vercel.';
+        return;
+      }
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const hash = await sha256(pass);
+
+      const expectedUser = (draftData.admin && draftData.admin.username) || 'admin';
+      const expectedHash = (draftData.admin && draftData.admin.passwordHash) || activeAdmin.passwordHash;
+
+      if (user === expectedUser && hash === expectedHash) {
+        sessionStorage.setItem(SESSION_KEY, '1');
+        enterApp();
+      } else {
+        loginError.textContent = 'Invalid username or password.';
+      }
+    });
+  };
+
+  /* ---------- GitHub API Helpers ---------- */
+  const getGhConfig = () => {
+    try {
+      return JSON.parse(localStorage.getItem(GH_KEY) || '{}');
+    } catch { return {}; }
+  };
+
+  const setGhConfig = (cfg) => {
+    localStorage.setItem(GH_KEY, JSON.stringify(cfg));
+  };
+
+  const ghRequest = async (cfg, repoPath, method = 'GET', body = null) => {
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath}`;
+    const opts = {
+      method,
+      headers: {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      }
+    };
+    if (body) opts.body = JSON.stringify(body);
+    return fetch(method === 'GET' ? `${url}?ref=${encodeURIComponent(cfg.branch)}` : url, opts);
+  };
+
+  const commitFileToGithub = async (cfg, repoPath, base64Content, message) => {
+    let sha = undefined;
+    const getRes = await ghRequest(cfg, repoPath, 'GET');
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha;
+    }
+    const putBody = {
+      message,
+      content: base64Content,
+      branch: cfg.branch
+    };
+    if (sha) putBody.sha = sha;
+    const putRes = await ghRequest(cfg, repoPath, 'PUT', putBody);
+    if (!putRes.ok) {
+      const err = await putRes.json().catch(() => ({}));
+      throw new Error(err.message || `GitHub API error (${putRes.status})`);
+    }
+    return putRes.json();
+  };
+
+  const utf8ToBase64 = (str) => {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  };
+
+  /* ---------- Snapshots ---------- */
+  const saveSnapshot = (dataObj) => {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]'); } catch { list = []; }
+    list.unshift({
+      date: new Date().toISOString(),
+      theme: dataObj.theme,
+      data: deepClone(dataObj)
+    });
+    list = list.slice(0, 5);
+    localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(list));
+  };
+
+  /* ---------- Editors Rendering ---------- */
+  const renderAllEditors = () => {
+    if (!draftData) return;
+    updateDraftBadge();
+    renderSetupTab();
+    renderThemeTab();
+    renderBoundInputs();
+    renderHomeEditors();
+    renderPortfolioEditor();
+    renderAboutEditors();
+    renderServicesEditor();
+    renderAwardsEditor();
+    renderSnapshotsTab();
+  };
+
+  const renderBoundInputs = () => {
+    document.querySelectorAll('[data-bind]').forEach((el) => {
+      const path = el.getAttribute('data-bind');
+      const val = getByPath(draftData, path);
+      el.value = val !== undefined && val !== null ? val : '';
+      if (!el._bound) {
+        el.addEventListener('input', () => {
+          setByPath(draftData, path, el.value);
+          saveDraft();
+        });
+        el._bound = true;
+      }
+    });
+  };
+
+  const renderSetupTab = () => {
+    const cfg = getGhConfig();
+    document.getElementById('ghOwner').value = cfg.owner || 'Rafai1Abdur';
+    document.getElementById('ghRepo').value = cfg.repo || 'Potfolio-Website';
+    document.getElementById('ghBranch').value = cfg.branch || 'website-edit';
+    document.getElementById('ghBasePath').value = cfg.basePath !== undefined ? cfg.basePath : 'sarosh-portfolio';
+    document.getElementById('ghToken').value = cfg.token || '';
+  };
+
+  const renderThemeTab = () => {
+    const grid = document.getElementById('themeGrid');
+    grid.innerHTML = THEMES.map((t) => `
+      <button type="button" class="theme-card ${draftData.theme === t.id ? 'is-selected' : ''}" data-theme-id="${t.id}">
+        <div class="theme-swatches">
+          ${t.colors.map((c) => `<span style="background:${c}"></span>`).join('')}
+        </div>
+        <strong>${t.name}</strong>
+        <small>${t.desc}</small>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('.theme-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.theme = btn.getAttribute('data-theme-id');
+        applyTheme(draftData.theme);
+        saveDraft();
+        renderThemeTab();
+        showToast(`Theme switched to ${btn.querySelector('strong').textContent} (Draft)`);
+      });
+    });
+
+    // Brand fields
+    const bindBrand = (id, key) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = (draftData.brand && draftData.brand[key]) || '';
+      if (!el._bound) {
+        el.addEventListener('input', () => {
+          draftData.brand[key] = el.value;
+          saveDraft();
+        });
+        el._bound = true;
+      }
+    };
+    bindBrand('brandMark', 'mark');
+    bindBrand('brandName', 'name');
+    bindBrand('brandFullName', 'fullName');
+    bindBrand('brandFooterNote', 'footerNote');
+    bindBrand('brandTagline', 'tagline');
+  };
+
+  const renderHomeEditors = () => {
+    // Hero photo preview
+    const preview = document.getElementById('heroPhotoPreview');
+    const imgSrc = draftData.home.hero.profileImage;
+    preview.innerHTML = imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="Profile">` : 'MSF';
+
+    // Stats
+    const statsWrap = document.getElementById('statsEditor');
+    statsWrap.innerHTML = draftData.home.stats.map((s, i) => `
+      <div class="repeater-item">
+        <div class="admin-grid-3">
+          <div class="admin-field"><label>Number</label><input type="number" step="0.1" value="${escapeHtml(s.number)}" data-stat="${i}" data-k="number"></div>
+          <div class="admin-field"><label>Suffix (e.g. +, /5)</label><input type="text" value="${escapeHtml(s.suffix)}" data-stat="${i}" data-k="suffix"></div>
+          <div class="admin-field"><label>Label</label><input type="text" value="${escapeHtml(s.label)}" data-stat="${i}" data-k="label"></div>
+        </div>
+      </div>
+    `).join('');
+    statsWrap.querySelectorAll('input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.getAttribute('data-stat'));
+        const k = inp.getAttribute('data-k');
+        draftData.home.stats[i][k] = k === 'number' ? parseFloat(inp.value || '0') : inp.value;
+        saveDraft();
+      });
+    });
+
+    // Home Services Teaser
+    const hsWrap = document.getElementById('homeServicesEditor');
+    hsWrap.innerHTML = draftData.home.servicesTeaser.items.map((item, i) => `
+      <div class="repeater-item">
+        <div class="admin-grid-2">
+          <div class="admin-field"><label>Title</label><input type="text" value="${escapeHtml(item.title)}" data-hs="${i}" data-k="title"></div>
+          <div class="admin-field"><label>Accent</label>
+            <select data-hs="${i}" data-k="iconColor">
+              <option value="orange" ${item.iconColor !== 'blue' ? 'selected' : ''}>Primary Accent</option>
+              <option value="blue" ${item.iconColor === 'blue' ? 'selected' : ''}>Secondary Accent</option>
+            </select>
+          </div>
+        </div>
+        <div class="admin-field"><label>One-line Description</label><input type="text" value="${escapeHtml(item.desc)}" data-hs="${i}" data-k="desc"></div>
+      </div>
+    `).join('');
+    hsWrap.querySelectorAll('input, select').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.getAttribute('data-hs'));
+        const k = inp.getAttribute('data-k');
+        draftData.home.servicesTeaser.items[i][k] = inp.value;
+        saveDraft();
+      });
+    });
+
+    // Featured Work
+    const fwWrap = document.getElementById('featuredWorkEditor');
+    fwWrap.innerHTML = draftData.home.featuredWork.items.map((item, i) => `
+      <div class="repeater-item">
+        <div class="image-upload-row">
+          <div class="image-preview-box">${item.image ? `<img src="${escapeHtml(item.image)}" alt="">` : 'Gradient'}</div>
+          <div class="image-upload-controls">
+            <label class="btn btn--ghost btn--small upload-label">Upload Thumbnail<input type="file" accept="image/*" hidden data-fw-img="${i}"></label>
+            ${item.image ? `<button type="button" class="btn btn--ghost btn--small" data-fw-clear="${i}">Use Gradient</button>` : ''}
+          </div>
+        </div>
+        <div class="admin-grid-2">
+          <div class="admin-field"><label>Tag</label><input type="text" value="${escapeHtml(item.tag)}" data-fw="${i}" data-k="tag"></div>
+          <div class="admin-field"><label>Title</label><input type="text" value="${escapeHtml(item.title)}" data-fw="${i}" data-k="title"></div>
+        </div>
+        <div class="admin-field"><label>Description</label><input type="text" value="${escapeHtml(item.desc)}" data-fw="${i}" data-k="desc"></div>
+      </div>
+    `).join('');
+    fwWrap.querySelectorAll('input[data-fw]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        draftData.home.featuredWork.items[Number(inp.getAttribute('data-fw'))][inp.getAttribute('data-k')] = inp.value;
+        saveDraft();
+      });
+    });
+    fwWrap.querySelectorAll('input[data-fw-img]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        if (!inp.files[0]) return;
+        const idx = Number(inp.getAttribute('data-fw-img'));
+        draftData.home.featuredWork.items[idx].image = await compressImageFile(inp.files[0]);
+        saveDraft();
+        renderHomeEditors();
+      });
+    });
+    fwWrap.querySelectorAll('button[data-fw-clear]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.home.featuredWork.items[Number(btn.getAttribute('data-fw-clear'))].image = '';
+        saveDraft();
+        renderHomeEditors();
+      });
+    });
+
+    // Testimonials
+    const tWrap = document.getElementById('testimonialsEditor');
+    tWrap.innerHTML = draftData.home.testimonials.items.map((t, i) => `
+      <div class="repeater-item">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">Testimonial #${i + 1}</span>
+          <button type="button" class="btn-danger-ghost" data-del-testi="${i}">Remove</button>
+        </div>
+        <div class="admin-field"><label>Quote</label><textarea rows="2" data-testi="${i}" data-k="quote">${escapeHtml(t.quote)}</textarea></div>
+        <div class="admin-grid-3">
+          <div class="admin-field"><label>Initials</label><input type="text" value="${escapeHtml(t.initials)}" data-testi="${i}" data-k="initials"></div>
+          <div class="admin-field"><label>Name / Title</label><input type="text" value="${escapeHtml(t.name)}" data-testi="${i}" data-k="name"></div>
+          <div class="admin-field"><label>Company / Role</label><input type="text" value="${escapeHtml(t.role)}" data-testi="${i}" data-k="role"></div>
+        </div>
+      </div>
+    `).join('');
+    tWrap.querySelectorAll('[data-testi]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        draftData.home.testimonials.items[Number(inp.getAttribute('data-testi'))][inp.getAttribute('data-k')] = inp.value;
+        saveDraft();
+      });
+    });
+    tWrap.querySelectorAll('[data-del-testi]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.home.testimonials.items.splice(Number(btn.getAttribute('data-del-testi')), 1);
+        saveDraft();
+        renderHomeEditors();
+      });
+    });
+
+    // Brands CSV
+    const brandsInput = document.getElementById('brandsCsvInput');
+    brandsInput.value = (draftData.home.brands.items || []).join(', ');
+    if (!brandsInput._bound) {
+      brandsInput.addEventListener('input', () => {
+        draftData.home.brands.items = brandsInput.value.split(',').map((s) => s.trim()).filter(Boolean);
+        saveDraft();
+      });
+      brandsInput._bound = true;
+    }
+  };
+
+  const renderPortfolioEditor = () => {
+    const wrap = document.getElementById('projectsEditor');
+    const cats = [
+      { v: 'sap', l: 'SAP S/4HANA' },
+      { v: 'marketing', l: 'Digital Marketing' },
+      { v: 'ecommerce', l: 'ECommerce' },
+      { v: 'robotics', l: 'Robotics/STEM' },
+      { v: 'ai', l: 'AI Automation' }
+    ];
+    wrap.innerHTML = draftData.portfolio.projects.map((p, i) => `
+      <div class="repeater-item">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${escapeHtml(p.title || 'Untitled Project')}</span>
+          <div class="repeater-item__controls">
+            <label class="toggle-check"><input type="checkbox" ${p.visible !== false ? 'checked' : ''} data-proj-vis="${i}"> Visible</label>
+            <button type="button" class="btn-danger-ghost" data-del-proj="${i}">Delete</button>
+          </div>
+        </div>
+        <div class="image-upload-row">
+          <div class="image-preview-box">${p.image ? `<img src="${escapeHtml(p.image)}" alt="">` : 'Gradient'}</div>
+          <div class="image-upload-controls">
+            <label class="btn btn--ghost btn--small upload-label">Upload Image<input type="file" accept="image/*" hidden data-proj-img="${i}"></label>
+            ${p.image ? `<button type="button" class="btn btn--ghost btn--small" data-proj-clear="${i}">Use Gradient</button>` : ''}
+          </div>
+        </div>
+        <div class="admin-grid-3">
+          <div class="admin-field"><label>Category</label>
+            <select data-proj="${i}" data-k="category">
+              ${cats.map((c) => `<option value="${c.v}" ${p.category === c.v ? 'selected' : ''}>${c.l}</option>`).join('')}
+            </select>
+          </div>
+          <div class="admin-field"><label>Badge Tag</label><input type="text" value="${escapeHtml(p.tag)}" data-proj="${i}" data-k="tag"></div>
+          <div class="admin-field"><label>Card Title</label><input type="text" value="${escapeHtml(p.title)}" data-proj="${i}" data-k="title"></div>
+        </div>
+        <div class="admin-grid-2">
+          <div class="admin-field"><label>Lightbox Full Title</label><input type="text" value="${escapeHtml(p.fullTitle || p.title)}" data-proj="${i}" data-k="fullTitle"></div>
+          <div class="admin-field"><label>Short Card Line</label><input type="text" value="${escapeHtml(p.line)}" data-proj="${i}" data-k="line"></div>
+        </div>
+        <div class="admin-field"><label>Full Lightbox Description</label><textarea rows="2" data-proj="${i}" data-k="desc">${escapeHtml(p.desc)}</textarea></div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-proj]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const idx = Number(el.getAttribute('data-proj'));
+        const k = el.getAttribute('data-k');
+        draftData.portfolio.projects[idx][k] = el.value;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-proj-vis]').forEach((el) => {
+      el.addEventListener('change', () => {
+        draftData.portfolio.projects[Number(el.getAttribute('data-proj-vis'))].visible = el.checked;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-del-proj]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.portfolio.projects.splice(Number(btn.getAttribute('data-del-proj')), 1);
+        saveDraft();
+        renderPortfolioEditor();
+      });
+    });
+    wrap.querySelectorAll('[data-proj-img]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        if (!inp.files[0]) return;
+        draftData.portfolio.projects[Number(inp.getAttribute('data-proj-img'))].image = await compressImageFile(inp.files[0]);
+        saveDraft();
+        renderPortfolioEditor();
+      });
+    });
+    wrap.querySelectorAll('[data-proj-clear]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.portfolio.projects[Number(btn.getAttribute('data-proj-clear'))].image = '';
+        saveDraft();
+        renderPortfolioEditor();
+      });
+    });
+  };
+
+  const renderAboutEditors = () => {
+    const narWrap = document.getElementById('narrativeEditor');
+    narWrap.innerHTML = draftData.about.narrative.items.map((n, i) => `
+      <div class="repeater-item">
+        <div class="admin-grid-2">
+          <div class="admin-field"><label>Number Mark</label><input type="text" value="${escapeHtml(n.mark)}" data-nar="${i}" data-k="mark"></div>
+          <div class="admin-field"><label>Heading</label><input type="text" value="${escapeHtml(n.title)}" data-nar="${i}" data-k="title"></div>
+        </div>
+        <div class="admin-field"><label>Paragraph 1</label><textarea rows="2" data-nar="${i}" data-k="p1">${escapeHtml(n.p1)}</textarea></div>
+        <div class="admin-field"><label>Paragraph 2</label><textarea rows="2" data-nar="${i}" data-k="p2">${escapeHtml(n.p2)}</textarea></div>
+      </div>
+    `).join('');
+    narWrap.querySelectorAll('[data-nar]').forEach((el) => {
+      el.addEventListener('input', () => {
+        draftData.about.narrative.items[Number(el.getAttribute('data-nar'))][el.getAttribute('data-k')] = el.value;
+        saveDraft();
+      });
+    });
+
+    const tlWrap = document.getElementById('timelineEditor');
+    tlWrap.innerHTML = draftData.about.timeline.items.map((m, i) => `
+      <div class="repeater-item">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${escapeHtml(m.title)}</span>
+          <button type="button" class="btn-danger-ghost" data-del-tl="${i}">Remove</button>
+        </div>
+        <div class="admin-grid-2">
+          <div class="admin-field"><label>Label</label><input type="text" value="${escapeHtml(m.label)}" data-tl="${i}" data-k="label"></div>
+          <div class="admin-field"><label>Title</label><input type="text" value="${escapeHtml(m.title)}" data-tl="${i}" data-k="title"></div>
+        </div>
+        <div class="admin-field"><label>Description</label><input type="text" value="${escapeHtml(m.desc)}" data-tl="${i}" data-k="desc"></div>
+      </div>
+    `).join('');
+    tlWrap.querySelectorAll('[data-tl]').forEach((el) => {
+      el.addEventListener('input', () => {
+        draftData.about.timeline.items[Number(el.getAttribute('data-tl'))][el.getAttribute('data-k')] = el.value;
+        saveDraft();
+      });
+    });
+    tlWrap.querySelectorAll('[data-del-tl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.about.timeline.items.splice(Number(btn.getAttribute('data-del-tl')), 1);
+        saveDraft();
+        renderAboutEditors();
+      });
+    });
+
+    const skWrap = document.getElementById('skillsEditor');
+    skWrap.innerHTML = draftData.about.skills.items.map((s, i) => `
+      <div class="repeater-item">
+        <div class="admin-grid-3" style="align-items:end;">
+          <div class="admin-field"><label>Skill Name</label><input type="text" value="${escapeHtml(s.name)}" data-sk="${i}" data-k="name"></div>
+          <div class="admin-field"><label>Percentage (0-100)</label><input type="number" min="0" max="100" value="${escapeHtml(s.pct)}" data-sk="${i}" data-k="pct"></div>
+          <div><button type="button" class="btn-danger-ghost" data-del-sk="${i}">Remove Skill</button></div>
+        </div>
+      </div>
+    `).join('');
+    skWrap.querySelectorAll('[data-sk]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const idx = Number(el.getAttribute('data-sk'));
+        const k = el.getAttribute('data-k');
+        draftData.about.skills.items[idx][k] = k === 'pct' ? Math.min(100, Math.max(0, Number(el.value || 0))) : el.value;
+        saveDraft();
+      });
+    });
+    skWrap.querySelectorAll('[data-del-sk]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.about.skills.items.splice(Number(btn.getAttribute('data-del-sk')), 1);
+        saveDraft();
+        renderAboutEditors();
+      });
+    });
+  };
+
+  const renderServicesEditor = () => {
+    const wrap = document.getElementById('servicesEditor');
+    wrap.innerHTML = draftData.services.items.map((s, i) => `
+      <div class="repeater-item">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${escapeHtml(s.title)}</span>
+          <div class="repeater-item__controls">
+            <label class="toggle-check"><input type="checkbox" ${s.featured ? 'checked' : ''} data-svc-feat="${i}"> Featured</label>
+            <label class="toggle-check"><input type="checkbox" ${s.visible !== false ? 'checked' : ''} data-svc-vis="${i}"> Visible</label>
+            <button type="button" class="btn-danger-ghost" data-del-svc="${i}">Delete</button>
+          </div>
+        </div>
+        <div class="admin-grid-3">
+          <div class="admin-field"><label>Service Title</label><input type="text" value="${escapeHtml(s.title)}" data-svc="${i}" data-k="title"></div>
+          <div class="admin-field"><label>Starting Price</label><input type="text" value="${escapeHtml(s.amount)}" data-svc="${i}" data-k="amount"></div>
+          <div class="admin-field"><label>Pricing Unit</label><input type="text" value="${escapeHtml(s.unit)}" data-svc="${i}" data-k="unit"></div>
+        </div>
+        <div class="admin-field"><label>Description</label><textarea rows="2" data-svc="${i}" data-k="desc">${escapeHtml(s.desc)}</textarea></div>
+        <div class="admin-grid-2">
+          <div class="admin-field"><label>Feature Tags (comma-separated)</label><input type="text" value="${escapeHtml((s.tags || []).join(', '))}" data-svc-tags="${i}"></div>
+          <div class="admin-field"><label>Featured Badge Text</label><input type="text" value="${escapeHtml(s.badge || '')}" data-svc="${i}" data-k="badge"></div>
+        </div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-svc]').forEach((el) => {
+      el.addEventListener('input', () => {
+        draftData.services.items[Number(el.getAttribute('data-svc'))][el.getAttribute('data-k')] = el.value;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-svc-tags]').forEach((el) => {
+      el.addEventListener('input', () => {
+        draftData.services.items[Number(el.getAttribute('data-svc-tags'))].tags = el.value.split(',').map((t) => t.trim()).filter(Boolean);
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-svc-feat]').forEach((el) => {
+      el.addEventListener('change', () => {
+        draftData.services.items[Number(el.getAttribute('data-svc-feat'))].featured = el.checked;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-svc-vis]').forEach((el) => {
+      el.addEventListener('change', () => {
+        draftData.services.items[Number(el.getAttribute('data-svc-vis'))].visible = el.checked;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-del-svc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.services.items.splice(Number(btn.getAttribute('data-del-svc')), 1);
+        saveDraft();
+        renderServicesEditor();
+      });
+    });
+  };
+
+  const renderAwardsEditor = () => {
+    const wrap = document.getElementById('awardsEditor');
+    wrap.innerHTML = draftData.awards.items.map((a, i) => `
+      <div class="repeater-item">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${escapeHtml(a.title)}</span>
+          <div class="repeater-item__controls">
+            <label class="toggle-check"><input type="checkbox" ${a.visible !== false ? 'checked' : ''} data-awd-vis="${i}"> Visible</label>
+            <button type="button" class="btn-danger-ghost" data-del-awd="${i}">Delete</button>
+          </div>
+        </div>
+        <div class="admin-grid-3">
+          <div class="admin-field"><label>Year</label><input type="text" value="${escapeHtml(a.year)}" data-awd="${i}" data-k="year"></div>
+          <div class="admin-field"><label>Issued By</label><input type="text" value="${escapeHtml(a.issuer)}" data-awd="${i}" data-k="issuer"></div>
+          <div class="admin-field"><label>Award Title</label><input type="text" value="${escapeHtml(a.title)}" data-awd="${i}" data-k="title"></div>
+        </div>
+        <div class="admin-field"><label>Why It Matters / Description</label><textarea rows="2" data-awd="${i}" data-k="desc">${escapeHtml(a.desc)}</textarea></div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-awd]').forEach((el) => {
+      el.addEventListener('input', () => {
+        draftData.awards.items[Number(el.getAttribute('data-awd'))][el.getAttribute('data-k')] = el.value;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-awd-vis]').forEach((el) => {
+      el.addEventListener('change', () => {
+        draftData.awards.items[Number(el.getAttribute('data-awd-vis'))].visible = el.checked;
+        saveDraft();
+      });
+    });
+    wrap.querySelectorAll('[data-del-awd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftData.awards.items.splice(Number(btn.getAttribute('data-del-awd')), 1);
+        saveDraft();
+        renderAwardsEditor();
+      });
+    });
+  };
+
+  const renderSnapshotsTab = () => {
+    const wrap = document.getElementById('snapshotsList');
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]'); } catch { list = []; }
+    if (!list.length) {
+      wrap.innerHTML = '<p class="admin-muted">No published snapshots yet. Snapshots are created automatically each time you click Publish to GitHub.</p>';
+      return;
+    }
+    wrap.innerHTML = list.map((snap, i) => `
+      <div class="repeater-item">
+        <div class="repeater-item__head">
+          <div>
+            <span class="repeater-item__title">${new Date(snap.date).toLocaleString()}</span>
+            <p class="admin-muted">Theme: ${escapeHtml(snap.theme || 'charcoal-orange')}</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--small" data-restore-snap="${i}">Restore into Draft</button>
+        </div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-restore-snap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const snap = list[Number(btn.getAttribute('data-restore-snap'))];
+        if (!snap) return;
+        draftData = deepClone(snap.data);
+        applyTheme(draftData.theme);
+        saveDraft();
+        renderAllEditors();
+        showToast('Snapshot restored into Draft. Preview or Publish when ready.');
+      });
+    });
+  };
+
+  /* ---------- Wire Global Actions ---------- */
+  const wireEvents = () => {
+    // Sidebar tabs
+    document.querySelectorAll('.admin-nav__item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-tab');
+        document.querySelectorAll('.admin-nav__item').forEach((b) => b.classList.toggle('is-active', b === btn));
+        document.querySelectorAll('.admin-panel').forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-panel') === tab));
+      });
+    });
+
+    // Topbar actions
+    document.getElementById('previewDraftBtn').addEventListener('click', () => {
+      saveDraft();
+      window.open('index.html?preview=draft', '_blank');
+    });
+
+    document.getElementById('discardDraftBtn').addEventListener('click', () => {
+      if (!liveData) return;
+      if (!confirm('Discard all unpublished draft changes and revert to the live site?')) return;
+      draftData = deepClone(liveData);
+      applyTheme(draftData.theme);
+      saveDraft();
+      renderAllEditors();
+      showToast('Draft reset to match the live website.');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      window.location.reload();
+    });
+
+    // Hero photo upload
+    document.getElementById('heroPhotoInput').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      draftData.home.hero.profileImage = await compressImageFile(e.target.files[0], 900, 0.88);
+      saveDraft();
+      renderHomeEditors();
+      showToast('Profile photo updated in Draft.');
+    });
+    document.getElementById('clearHeroPhotoBtn').addEventListener('click', () => {
+      draftData.home.hero.profileImage = '';
+      saveDraft();
+      renderHomeEditors();
+    });
+
+    // Add buttons
+    document.getElementById('addTestiBtn').addEventListener('click', () => {
+      draftData.home.testimonials.items.push({ quote: 'New client quote...', initials: 'N.C.', name: 'Client Name', role: 'Company' });
+      saveDraft();
+      renderHomeEditors();
+    });
+    document.getElementById('addProjectBtn').addEventListener('click', () => {
+      draftData.portfolio.projects.unshift({
+        id: 'proj-' + Date.now(),
+        category: 'sap',
+        tag: 'SAP S/4HANA',
+        title: 'New Project',
+        fullTitle: 'New Project — Case Study',
+        line: 'Short one-line summary.',
+        desc: 'Detailed description shown in the lightbox.',
+        thumbClass: 'thumb--sap-1',
+        image: '',
+        visible: true
+      });
+      saveDraft();
+      renderPortfolioEditor();
+    });
+    document.getElementById('addMilestoneBtn').addEventListener('click', () => {
+      draftData.about.timeline.items.push({ label: 'Milestone', title: 'New Milestone', desc: 'Milestone description.' });
+      saveDraft();
+      renderAboutEditors();
+    });
+    document.getElementById('addSkillBtn').addEventListener('click', () => {
+      draftData.about.skills.items.push({ name: 'New Skill', pct: 85 });
+      saveDraft();
+      renderAboutEditors();
+    });
+    document.getElementById('addServiceBtn').addEventListener('click', () => {
+      draftData.services.items.push({
+        id: 'svc-' + Date.now(),
+        title: 'New Service',
+        desc: 'Describe what is included in this service.',
+        amount: '$200',
+        unit: 'per project',
+        tags: [],
+        iconColor: 'orange',
+        featured: false,
+        badge: '',
+        visible: true
+      });
+      saveDraft();
+      renderServicesEditor();
+    });
+    document.getElementById('addAwardBtn').addEventListener('click', () => {
+      draftData.awards.items.unshift({
+        id: 'awd-' + Date.now(),
+        year: '2026',
+        issuer: 'Organization',
+        title: 'New Award or Certification',
+        desc: 'Why this achievement matters.',
+        visible: true
+      });
+      saveDraft();
+      renderAwardsEditor();
+    });
+
+    // GitHub config save & test
+    const readGhInputs = () => ({
+      owner: document.getElementById('ghOwner').value.trim(),
+      repo: document.getElementById('ghRepo').value.trim(),
+      branch: document.getElementById('ghBranch').value.trim() || 'website-edit',
+      basePath: document.getElementById('ghBasePath').value.trim().replace(/^\/|\/$/g, ''),
+      token: document.getElementById('ghToken').value.trim()
+    });
+
+    document.getElementById('saveGhBtn').addEventListener('click', () => {
+      const cfg = readGhInputs();
+      setGhConfig(cfg);
+      document.getElementById('ghStatusMsg').textContent = 'Saved locally.';
+      showToast('GitHub settings saved on this device.');
+    });
+
+    document.getElementById('testGhBtn').addEventListener('click', async () => {
+      const cfg = readGhInputs();
+      const statusEl = document.getElementById('ghStatusMsg');
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        statusEl.textContent = 'Fill in Owner, Repo, and Token first.';
+        return;
+      }
+      statusEl.textContent = 'Testing…';
+      try {
+        const prefix = cfg.basePath ? `${cfg.basePath}/` : '';
+        const res = await ghRequest(cfg, `${prefix}data/site-data.json`, 'GET');
+        if (res.ok) {
+          setGhConfig(cfg);
+          statusEl.textContent = 'Connected! Ready to publish.';
+          showToast('GitHub connection verified!');
+        } else {
+          const err = await res.json().catch(() => ({}));
+          statusEl.textContent = `Error ${res.status}: ${err.message || 'Check token/branch.'}`;
+        }
+      } catch (e) {
+        statusEl.textContent = `Failed: ${e.message}`;
+      }
+    });
+
+    // Change password
+    document.getElementById('changePassBtn').addEventListener('click', async () => {
+      const cur = document.getElementById('curPass').value;
+      const next = document.getElementById('newPass').value;
+      const conf = document.getElementById('confirmPass').value;
+      if (!cur || !next) return showToast('Enter current and new password.', true);
+      if (next.length < 6) return showToast('New password must be at least 6 characters.', true);
+      if (next !== conf) return showToast('New passwords do not match.', true);
+
+      const curHash = await sha256(cur);
+      if (curHash !== draftData.admin.passwordHash) {
+        return showToast('Current password is incorrect.', true);
+      }
+      draftData.admin.passwordHash = await sha256(next);
+      draftData.admin.isDefaultPassword = false;
+      saveDraft();
+      document.getElementById('curPass').value = '';
+      document.getElementById('newPass').value = '';
+      document.getElementById('confirmPass').value = '';
+      showToast('Password updated in Draft. Click Publish to GitHub to save it live.');
+    });
+
+    // Export / Import JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(draftData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'site-data.json';
+      a.click();
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      try {
+        const text = await e.target.files[0].text();
+        const parsed = JSON.parse(text);
+        draftData = parsed;
+        applyTheme(draftData.theme);
+        saveDraft();
+        renderAllEditors();
+        showToast('Imported JSON into Draft.');
+      } catch {
+        showToast('Invalid JSON file.', true);
+      }
+    });
+
+    // Publish to GitHub
+    document.getElementById('publishBtn').addEventListener('click', async () => {
+      const cfg = getGhConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        showToast('Set up your GitHub Token in "GitHub & Security" first.', true);
+        document.querySelector('[data-tab="setup"]').click();
+        return;
+      }
+
+      const btn = document.getElementById('publishBtn');
+      btn.disabled = true;
+      btn.textContent = 'Publishing…';
+
+      try {
+        const prefix = cfg.basePath ? `${cfg.basePath}/` : '';
+        const publishPayload = deepClone(draftData);
+
+        const uploadDataUrlIfNeeded = async (dataUrl, filename) => {
+          if (!dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl;
+          const base64 = dataUrl.split(',')[1];
+          const relPath = `assets/images/${filename}.jpg`;
+          await commitFileToGithub(cfg, `${prefix}${relPath}`, base64, `Upload ${relPath} via Admin Panel`);
+          return relPath;
+        };
+
+        // Upload any newly added images to assets/images/
+        if (publishPayload.home.hero.profileImage) {
+          publishPayload.home.hero.profileImage = await uploadDataUrlIfNeeded(
+            publishPayload.home.hero.profileImage,
+            `profile-${Date.now()}`
+          );
+        }
+        for (let i = 0; i < publishPayload.home.featuredWork.items.length; i++) {
+          const item = publishPayload.home.featuredWork.items[i];
+          if (item.image) {
+            item.image = await uploadDataUrlIfNeeded(item.image, `featured-${i}-${Date.now()}`);
+          }
+        }
+        for (let i = 0; i < publishPayload.portfolio.projects.length; i++) {
+          const proj = publishPayload.portfolio.projects[i];
+          if (proj.image) {
+            proj.image = await uploadDataUrlIfNeeded(proj.image, `${proj.id || 'proj-' + i}-${Date.now()}`);
+          }
+        }
+
+        // Commit site-data.json
+        const jsonBase64 = utf8ToBase64(JSON.stringify(publishPayload, null, 2));
+        await commitFileToGithub(cfg, `${prefix}data/site-data.json`, jsonBase64, 'Publish portfolio updates via Admin Panel');
+
+        if (liveData) saveSnapshot(liveData);
+        liveData = deepClone(publishPayload);
+        draftData = deepClone(publishPayload);
+        saveDraft();
+        renderAllEditors();
+        showToast('Published to GitHub! Vercel will deploy your live site shortly.');
+      } catch (err) {
+        console.error(err);
+        showToast(`Publish failed: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publish to GitHub';
+      }
+    });
+  };
+
+  /* ---------- Init ---------- */
+  document.addEventListener('DOMContentLoaded', async () => {
+    await loadInitialData();
+    wireEvents();
+    initLogin();
+  });
+})();
