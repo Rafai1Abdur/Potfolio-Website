@@ -124,11 +124,10 @@
     if (draftData) applyTheme(draftData.theme);
   };
 
-  /* ---------- Login Flow ---------- */
+  /* ---------- Login Flow (admin.html) ---------- */
   const initLogin = () => {
-    const loginScreen = document.getElementById('loginScreen');
-    const adminApp = document.getElementById('adminApp');
     const loginForm = document.getElementById('loginForm');
+    if (!loginForm) return;
     const loginError = document.getElementById('loginError');
     const loginHint = document.getElementById('loginHint');
 
@@ -142,14 +141,9 @@
       loginHint.hidden = true;
     }
 
-    const enterApp = () => {
-      loginScreen.hidden = true;
-      adminApp.hidden = false;
-      renderAllEditors();
-    };
-
     if (sessionStorage.getItem(SESSION_KEY) === '1' && draftData) {
-      enterApp();
+      window.location.replace('admin-panel.html');
+      return;
     }
 
     loginForm.addEventListener('submit', async (e) => {
@@ -168,7 +162,7 @@
 
       if (user === expectedUser && hash === expectedHash) {
         sessionStorage.setItem(SESSION_KEY, '1');
-        enterApp();
+        window.location.href = 'admin-panel.html';
       } else {
         loginError.textContent = 'Invalid username or password.';
       }
@@ -771,7 +765,7 @@
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
       sessionStorage.removeItem(SESSION_KEY);
-      window.location.reload();
+      window.location.href = 'admin.html';
     });
 
     // Hero photo upload
@@ -1002,8 +996,19 @@
 
   /* ---------- Init ---------- */
   document.addEventListener('DOMContentLoaded', async () => {
+    const isPanelPage = Boolean(document.getElementById('adminApp'));
+    if (isPanelPage && sessionStorage.getItem(SESSION_KEY) !== '1') {
+      window.location.replace('admin.html');
+      return;
+    }
+
     await loadInitialData();
-    wireEvents();
-    initLogin();
+
+    if (isPanelPage) {
+      wireEvents();
+      renderAllEditors();
+    } else {
+      initLogin();
+    }
   });
 })();

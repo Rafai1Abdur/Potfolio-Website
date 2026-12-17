@@ -30,8 +30,8 @@
   Wired all pages to wait for `window.SiteDataReady` before initializing scroll observers, stat counters, testimonial sliders, portfolio filters, lightbox (with uploaded image support), and skill progress bars.
 
 ### Phase 4: Admin Panel (Option 1 — Local Draft + GitHub One-Click Publish)
-- **`sarosh-portfolio/admin.html`**, **`sarosh-portfolio/css/admin.css`**, **`sarosh-portfolio/js/admin.js`**
-  - **Password-Protected Login:** Uses SHA-256 hashing (`admin` / `Admin@123` default, with a built-in password changer).
+- **`sarosh-portfolio/admin.html`** (Login Page) & **`sarosh-portfolio/admin-panel.html`** (Protected Dashboard), **`sarosh-portfolio/css/admin.css`**, **`sarosh-portfolio/js/admin.js`**
+  - **Dedicated Login & Redirect:** `admin.html` is now a standalone login page; entering valid credentials (`admin` / `Admin@123` default) sets the session and redirects to `admin-panel.html`. Visiting `admin-panel.html` without an active session redirects back to `admin.html`.
   - **Edit Without Disturbing Clients (Draft vs. Live):** All edits save to `localStorage` (`msf_draft_data`) on the admin's device only. Live visitors never see changes until **Publish to GitHub** is clicked.
   - **Private Draft Preview:** Opens `index.html?preview=draft` in a new tab to inspect all pages and theme changes before publishing.
   - **One-Click Publish to GitHub:** Uses a GitHub Personal Access Token (stored **only** in the admin's local browser `localStorage`, never in `site-data.json`) to:

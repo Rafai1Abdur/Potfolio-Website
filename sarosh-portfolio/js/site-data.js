@@ -42,7 +42,7 @@
     banner.innerHTML = `
       <span class="draft-preview-banner__dot"></span>
       <span>Draft Preview (Not Live)</span>
-      <a href="admin.html">Back to Admin</a>
+      <a href="admin-panel.html">Back to Admin</a>
       <button type="button" id="exitPreviewBtn">Exit Preview</button>
     `;
     document.body.appendChild(banner);
